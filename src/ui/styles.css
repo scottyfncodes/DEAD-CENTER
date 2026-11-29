@@ -776,13 +776,16 @@ button {
   color: var(--cream);
 }
 
-.title__name span {
-  display: block;
-}
-
-.title__name .c {
+/* One heading, one word per line: DEAD in chalk, CENTER in lamplight. */
+.title__name {
+  width: min-content;
   color: var(--lamp);
   text-shadow: 0 0 26px rgba(246, 185, 64, 0.35);
+}
+
+.title__name::first-line {
+  color: var(--cream);
+  text-shadow: none;
 }
 
 .title__kick {
@@ -896,12 +899,8 @@ button {
 }
 
 /* The title arrives: the name stamps in, the menu slides up. It leaves the same way, quickly. */
-.title[data-ready] .title__name span {
+.title[data-ready] .title__name {
   animation: sign 620ms var(--ease) both;
-}
-
-.title[data-ready] .title__name .c {
-  animation-delay: 90ms;
 }
 
 .title[data-ready] .title__kick,
