@@ -311,7 +311,7 @@ button {
 }
 
 .voice__who {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
@@ -488,7 +488,7 @@ button {
 
 .result__who {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
@@ -575,13 +575,13 @@ button {
   border-radius: 50%;
   background: var(--lamp);
   color: var(--lamp-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .mark-chip__new {
   margin-left: 2px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--lamp);
@@ -876,7 +876,7 @@ button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1119,7 +1119,7 @@ button {
   border-radius: 50%;
   border: 1px solid var(--line-strong);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.6;
 }
 

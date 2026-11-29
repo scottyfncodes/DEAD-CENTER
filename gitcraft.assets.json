@@ -1,0 +1,72 @@
+{
+ "assets": {
+  "public/brand/logo.svg": {
+   "format": "svg",
+   "role": "logo",
+   "sha256": "61a2d3b781d00a08b1487d2be6fc37ff683ff8f321e93a6d8186b670f2ce0f6b",
+   "task": "foundation.identity"
+  },
+  "public/brand/palette.json": {
+   "format": "json",
+   "role": "palette",
+   "sha256": "acc3cb17ca7b5d24d9e65d8ee9e2b5eb699c2e68799dd6c3674bf807747aa664",
+   "task": "foundation.identity"
+  },
+  "public/icons/apple-touch-icon.png": {
+   "format": "png",
+   "role": "icon",
+   "sha256": "24e7ef77b137001ab80ceb3acefb0b5d9aa197bb36fcddc32ac786b9923f9990",
+   "task": "icon.derivatives"
+  },
+  "public/icons/favicon-16.png": {
+   "format": "png",
+   "role": "favicon",
+   "sha256": "31e2b7506ed2029619148b8292659f308340b966abfdee40c072a3ee5af333fb",
+   "task": "icon.derivatives"
+  },
+  "public/icons/favicon-32.png": {
+   "format": "png",
+   "role": "favicon",
+   "sha256": "8b2c8d6c4a5aee0d13c60a6f4ec3ff09ac7b8888d3dc98931c8da925e5ad5407",
+   "task": "icon.derivatives"
+  },
+  "public/icons/favicon.ico": {
+   "format": "ico",
+   "role": "favicon",
+   "sha256": "d705418304e899e1f2a79142a40dc9f335eb787b5d0ac8211076cfa9088a1c3d",
+   "task": "icon.derivatives"
+  },
+  "public/icons/icon-1024.png": {
+   "format": "png",
+   "role": "icon_master",
+   "sha256": "c227bcb15484c3cee56e0deb73775249120dd8dcc40e265ec925b337fee078d2",
+   "task": "icon.derivatives"
+  },
+  "public/icons/icon-192.png": {
+   "format": "png",
+   "role": "icon",
+   "sha256": "0526d5a60334d39242a54f5f23b8f7c45d99c366b5583756e1809cdef172a09e",
+   "task": "icon.derivatives"
+  },
+  "public/icons/icon-512.png": {
+   "format": "png",
+   "role": "icon",
+   "sha256": "260efe4ba669188f711d6786027a61179c34d1edad6a7258e1ab67c4bf7707f0",
+   "task": "icon.derivatives"
+  },
+  "public/icons/icon-maskable-512.png": {
+   "format": "png",
+   "role": "icon",
+   "sha256": "514a0b482a7f70d7eee3ca19d4d6013ba778788e2350206ed4e5307378559137",
+   "task": "icon.derivatives"
+  },
+  "public/icons/icon.svg": {
+   "format": "svg",
+   "role": "icon",
+   "sha256": "d806459619c0ecf8d654cb03017e827f3c1d090d7c3be0104ea11aa9e64aa431",
+   "task": "icon.derivatives"
+  }
+ },
+ "owner": "integration",
+ "schema": "gitcraft-assets/1"
+}
