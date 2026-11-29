@@ -1462,13 +1462,19 @@ button {
   .voice__line {
     font-size: 30px;
   }
+  /* While the result card is up it takes the label's place (it names the piece itself). */
+  .app[data-phase='sunk'] .label,
+  .app[data-phase='sunk'] .bottom {
+    opacity: 0;
+    transition-delay: 0ms;
+  }
   /* The result and shared cards sit in the label column, so the diorama and its residents stay in view. */
   .result,
   .shared {
     left: calc(var(--sal) + 32px);
     right: auto;
     bottom: calc(var(--sab) + 28px);
-    width: min(360px, 25vw);
+    width: min(400px, 26vw);
     transform: none;
     animation-name: rise-side;
   }
