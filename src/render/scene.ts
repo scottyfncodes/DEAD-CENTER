@@ -780,7 +780,7 @@ export class WorkshopRenderer {
     this.watchman.root.scale.setScalar(1.55)
     this.cat.root.position.copy(w3(-edge + 0.15, -edge + 0.25, -SLAB_D))
     this.cat.root.rotation.y = 0.35
-    this.cat.root.scale.setScalar(1.6)
+    this.cat.root.scale.setScalar(1.9)
   }
 
   /** Brightness of the desk lamp, 0 (dark shop) to 1. */
@@ -816,8 +816,8 @@ export class WorkshopRenderer {
     c.height = 128
     const g = c.getContext('2d')!
     const fill = g.createLinearGradient(0, 0, 0, 128)
-    fill.addColorStop(0, '#d9b878')
-    fill.addColorStop(1, '#b38a4c')
+    fill.addColorStop(0, '#f1d28c')
+    fill.addColorStop(1, '#c99d52')
     g.fillStyle = fill
     g.fillRect(0, 0, 512, 128)
     // A fine inset border, like a stamped plate.
@@ -825,7 +825,7 @@ export class WorkshopRenderer {
     g.lineWidth = 4
     g.strokeRect(12, 12, 488, 104)
     const label = `No. ${String(level.number).padStart(2, '0')}`
-    g.font = '700 70px "Space Mono", ui-monospace, monospace'
+    g.font = '700 84px "Space Mono", ui-monospace, monospace'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     // Engraved: a light lip below the cut, then the dark cut itself.
@@ -837,8 +837,8 @@ export class WorkshopRenderer {
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = 8
     // Less mirror-like than the posts, so the engraving reads at any angle.
-    const mat = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.25, roughness: 0.45, envMapIntensity: 0.8, emissive: 0x3a2a10, emissiveIntensity: 0.6 })
-    const geo = new THREE.PlaneGeometry(2.6, 0.64)
+    const mat = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.15, roughness: 0.5, envMapIntensity: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35 })
+    const geo = new THREE.PlaneGeometry(3.2, 0.8)
     const m = new THREE.Mesh(geo, mat)
     // On the front face of the plinth, centred.
     m.position.set(w / 2, -SLAB_D - PLINTH_H / 2, RAIL_T + PLINTH_M + 0.012)

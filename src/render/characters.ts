@@ -244,7 +244,7 @@ export class Cat {
   constructor() {
     const fur = mat(0xd97a3c, 0.95)
     const furDark = mat(0xa9541f, 0.95)
-    const cream = mat(0xf6dcc0, 0.95)
+    const cream = mat(0xfff1e0, 0.9)
     const black = mat(0x1d140e, 0.6)
     // A loaf: the body tucked into a soft brick, facing out from the plinth.
     this.body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), fur)

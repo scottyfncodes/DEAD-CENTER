@@ -104,12 +104,17 @@ button {
 }
 
 /* While the title is up, the board's own labels stay out of the way. */
-.app[data-state='title'] .top .tools,
+.app[data-state='title'] .top .tools .icon-btn:not(#btn-sound),
 .app[data-state='title'] .label,
 .app[data-state='title'] .bottom,
 .app[data-state='title'] .wordmark {
   opacity: 0;
   pointer-events: none;
+}
+
+/* The sound toggle stays reachable above the title. */
+.app[data-state='title'] .top {
+  z-index: 6;
 }
 
 .top .tools,
@@ -711,10 +716,11 @@ button {
 }
 
 .title__lamp {
+  display: none;
   position: absolute;
   top: calc(var(--sat) - 6px);
-  right: calc(var(--sar) - 18px);
-  width: 150px;
+  right: 14%;
+  width: 220px;
   pointer-events: none;
 }
 
@@ -1456,6 +1462,16 @@ button {
   .voice__line {
     font-size: 30px;
   }
+  /* The result and shared cards sit in the label column, so the diorama and its residents stay in view. */
+  .result,
+  .shared {
+    left: calc(var(--sal) + 32px);
+    right: auto;
+    bottom: calc(var(--sab) + 28px);
+    width: min(360px, 25vw);
+    transform: none;
+    animation-name: rise-side;
+  }
   .title {
     grid-template-columns: minmax(0, 520px) 1fr;
     grid-template-rows: auto 1fr auto;
@@ -1469,8 +1485,7 @@ button {
     font-size: 13px;
   }
   .title__lamp {
-    width: 220px;
-    right: 6%;
+    display: block;
   }
 }
 

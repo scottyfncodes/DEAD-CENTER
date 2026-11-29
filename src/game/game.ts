@@ -19,6 +19,10 @@ const CUP_DROP = 1.12
 const RESET_OUT = 0.14
 const RESET_IN = 0.2
 const SETTLE_WAIT = 1.15
+/** Seconds the result card waits after the drop, so the room's reaction is seen first. */
+const CARD_HOLD = 0.8
+/** The desk lamp on the title: low enough to read as off, enough to see the diorama. */
+const TITLE_GLOW = 0.2
 /** How long the BONK burst stays up (seconds of game time). */
 const BONK_TIME = 1.3
 /** The Collection first shipped with twelve pieces, then thirty; a save with no record of what it knew is dated by its progress. */
@@ -181,7 +185,8 @@ export class Game {
 
   /** The title: the shop after closing, lamp off, the watchman's torch the only light. */
   private openTitle() {
-    this.r.setLamp(0)
+    // The shop is closed: just the lamp's pilot glow, and the watchman's torch.
+    this.r.setLamp(TITLE_GLOW)
     const solved = LEVELS.filter((l) => save.isSolved(this.data, l.id)).length
     this.els.titleCount.textContent = `${LEVELS.length} pieces`
     this.els.titleNext.textContent = `Next up · No. ${String(this.level.number).padStart(2, '0')} ${this.level.name}`
@@ -337,6 +342,12 @@ export class Game {
       this.dropFrom = { ...shot.end }
       this.sound.sink()
       if (!this.reducedMotion.matches) this.r.burst(this.level.pocket.x, this.level.pocket.y)
+      if (!this.replaying) {
+        // The room reacts the moment it drops; the card follows.
+        const dc = (shot.entryOffset ?? 9) <= DEAD_CENTER_OFFSET
+        this.r.react(dc ? 'dead-center' : 'sink')
+        if (dc || (this.data.pieces[this.level.id]?.runAttempts ?? 0) === 1) this.sound.mrrp()
+      }
       this.rimGlow = 1
       this.setPhase('dropping')
       return
@@ -388,8 +399,6 @@ export class Game {
       rims: shot.events.filter((e) => e.kind === 'rim').length,
       threaded: (this.level.posts?.length ?? 0) >= 2 && shot.contacts === 0,
     })
-    this.r.react(deadCenter ? 'dead-center' : 'sink')
-    if (deadCenter || res.attempts === 1) this.sound.mrrp()
     this.els.resultMeta.textContent = this.daily ? `${this.level.name} · ${workbench.dayLabel(this.daily.date)}` : `No. ${String(this.level.number).padStart(2, '0')} · ${this.level.name}`
     // Mastery marks for this sink; a mark earned for the first time is called out.
     const marks: string[] = []
@@ -477,7 +486,8 @@ export class Game {
         this.r.rollBall(x - this.pos.x, y - this.pos.y)
         this.pos = { x, y }
         this.r.setBall(x, y, drop)
-        if (t > 0.62) this.complete()
+        // The drop plays in full view (lamp swell, the watchman's hop, the cat's ear) before the card rises.
+        if (t > (this.reducedMotion.matches ? 0.62 : 0.62 + CARD_HOLD)) this.complete()
         break
       }
       case 'falling': {
@@ -527,7 +537,7 @@ export class Game {
       // The lamp catches: a flicker, a dip, then up to full.
       this.lampT += dt
       const t = this.lampT
-      const v = t < 0.06 ? 0.7 : t < 0.14 ? 0.12 : t < 0.2 ? 0.55 : t < 0.26 ? 0.3 : Math.min(1, 0.3 + (t - 0.26) * 1.6)
+      const v = t < 0.06 ? 0.75 : t < 0.14 ? TITLE_GLOW * 0.5 : t < 0.2 ? 0.6 : t < 0.26 ? 0.3 : Math.min(1, 0.3 + (t - 0.26) * 1.6)
       this.r.setLamp(v)
       if (t > 0.08 && t - dt <= 0.08) this.r.react('lights')
       if (t >= 0.7) {
