@@ -2,21 +2,21 @@
 
 **A collection of impossible little shots.** One ball. One shot. One target.
 
-A browser precision puzzle from [HaveAnApp](https://haveanapp.com), set in a model shop after closing time. Thirty-six hand-built dioramas, in twelve collections of three, each in its own timber with ivory ceramic and brass, sit on painted plinths under one warm desk lamp. Pull back, let go, and watch: once the steel ball leaves, you can't touch it. It drops into the pocket or it doesn't.
+A browser precision puzzle from [HaveAnApp](https://haveanapp.com), set in a model shop after closing time. Fifty-one hand-built dioramas, in seventeen collections of three, each in its own timber with ivory ceramic and brass, sit on painted plinths under one warm desk lamp. Pull back, let go, and watch: once the steel ball leaves, you can't touch it. It drops into the pocket or it doesn't.
 
 ## After hours
 
 - **The lamp.** Every visit opens in the dark shop. PLAY clicks the desk lamp on, and the camera walks up to the bench.
-- **The night watchman** stands on the plinth with his torch. He turns to follow every shot, hops when you sink one, shakes his head at a miss, and says what actually happened: a lip-out, a hair short, the same miss twice, three walls on the way in. He keeps quiet on most ordinary misses and never says the same line twice in a row (`src/game/voice.ts`).
+- **The caption** under the board says what actually happened: a lip-out, a hair short, the same miss twice, three walls on the way in. It keeps quiet on most ordinary misses and never says the same line twice in a row (`src/game/voice.ts`).
 - **The cat** sleeps on the plinth's corner. A sink gets an ear twitch; a really bad shot wakes it.
 - **BONK.** A particularly bad shot (overhit off an open edge, or ricocheting far from the pocket) earns a hand-inked BONK where it went wrong. It stays rare: never twice within three shots.
-- **Sound.** The lamp's pull-chain click, the shop clock ticking quietly while the lamp is on, a wood-block BONK, and the cat, once in a while.
+- **Sound.** The lamp's pull-chain click, the shop clock ticking quietly while the lamp is on, a wood-block BONK, rubber thwocks, and the cat, once in a while.
 
 The art direction (palette, type, moments and the shot list used for visual review) is in `art-direction/`.
 
 ## Play
 
-Tap PLAY to switch the lamp on. Pull back from anywhere on the screen and let go. Pull length is power; the brass beads show direction. Move slowly to fine-tune the angle. After a miss, a faint graphite trace shows where the last shot went.
+Tap PLAY to switch the lamp on. Pull back from anywhere on the screen and let go. Pull length is power: the arrow grows and the ring round the ball fills as you pull. Move slowly to fine-tune the angle. After a miss, a faint graphite trace shows where the last shot went.
 
 Keyboard: Enter on the title switches the lamp on; arrows aim (Shift for fine steps), Space launches, R resets, G toggles the previous-shot trace, M sound, C the Collection.
 
@@ -26,6 +26,11 @@ Keyboard: Enter on the title switches the lamp on; arrows aim (Shift for fine st
 - **Mastery**: each piece has two marks beyond solving it: *aced* (sunk on a first attempt) and *dead center* (dropped through the middle of the pocket, within a quarter of its radius). Every piece has a verified dead-center shot (`tests/fixtures/dead-center.json`).
 - **Shared shots**: after a sink, Share sends a link with the board and the exact shot (`?piece=the-elbow&shot=46,0.7`). Whoever opens it can watch the shot played back (nothing is recorded) or play it themselves.
 - **Felt and slopes**: baize inlays take the pace off a ball; sloped marquetry panels bend a slow one downhill.
+- **Glass** (Under Glass): polished panels where the ball barely slows, so touch matters more than force.
+- **Kickers** (Live Rubber): brass posts in live-rubber rings. Whatever touches one leaves at kick speed, however gently it arrived.
+- **Curved rails** (Bent Brass): arcs of brass to find a way into, or ride round; a ball gliding along a curve keeps its pace.
+- **Tunnels** (Underground): roll over an enamel mouth and the ball drops in, runs under the board, and comes out of the matching brass hood, heading the way the hood faces.
+- **The Grand Tour**: the last three pieces use everything in the shop.
 
 ## Develop
 
@@ -45,10 +50,10 @@ npm run e2e -- http://localhost:4173  # play every piece in Chromium (desktop + 
 
 | Area | Where | Notes |
 |---|---|---|
-| Physics | `src/physics/` | Custom deterministic 2D solver at a fixed 240 Hz. Felt panels add rolling drag; slope panels add a downhill pull (a ball only rests on a slope against something). Circle vs oriented box, circle and capsule, closest-feature contacts (corners act as points), material restitution and grip, rolling resistance, pocket pull and capture. Steps are far smaller than any wall, so nothing tunnels. |
+| Physics | `src/physics/` | Custom deterministic 2D solver at a fixed 240 Hz. Felt panels add rolling drag; slope panels add a downhill pull (a ball only rests on a slope against something); glass removes most rolling resistance; live rubber returns a ball at no less than its kick speed; curved rails are true arcs; tunnels move the ball underground to their exit. Circle vs oriented box, circle and capsule, closest-feature contacts (corners act as points), material restitution and grip, rolling resistance, pocket pull and capture. Steps are far smaller than any wall, so nothing tunnels. |
 | Shots | `src/physics/sim.ts` | The whole shot is simulated at release and played back, so frame rate, backgrounding or a slow device never change an outcome. |
 | Levels | `src/levels/` | Pure data (`collection.ts`), validation, solution search and tolerance measurement (`validate.ts`). |
-| Rendering | `src/render/` | Three.js, orthographic tilted camera turned slightly off square. Every collection has its own lacquered timber (`finishes.ts`) with inlaid stringing and brass corner caps, on a painted plinth with a gilt line and a brass plate, on a dark workbench; procedural grain, baize, slope marquetry and brushed brass (no image files). One shadow-casting desk lamp (switchable, with a faint filament flicker), moonlight from the shop window, and reflections from the shop at night. The watchman and cat (`characters.ts`) are built from primitives; the watchman's torch is a small spotlight that follows the ball. A brass burst when a ball drops. Idle motion stops with reduced motion. Handles resize, orientation and WebGL context loss. |
+| Rendering | `src/render/` | Three.js, orthographic tilted camera turned slightly off square. Every collection has its own lacquered timber (`finishes.ts`) with inlaid stringing and brass corner caps, on a painted plinth with a gilt line and a brass plate, on a dark workbench; procedural grain, baize, slope marquetry and brushed brass (no image files). One shadow-casting desk lamp (switchable, with a faint filament flicker), moonlight from the shop window, and reflections from the shop at night. The cat (`characters.ts`) is built from primitives. A brass burst when a ball drops. Idle motion stops with reduced motion. Handles resize, orientation and WebGL context loss. |
 | Input | `src/game/aim.ts` | Drag-back aiming with screen-to-board projection and a "steady hand" fine adjustment for slow movement. |
 | Audio | `src/audio/sound.ts` | Web Audio modal synthesis per material, rolling texture, the pocket clunk, the lamp switch, the shop clock, BONK and the cat. No audio files. Vibration only where the browser supports it. |
 | Progress | `src/game/save.ts` | Versioned localStorage save with migration. First completions are kept separate from practice bests. |

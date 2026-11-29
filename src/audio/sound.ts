@@ -3,7 +3,7 @@ import type { Material } from '../physics/constants'
 /**
  * Synthesized workshop sounds (Web Audio, no audio files). Every contact is a
  * small modal model: a few decaying partials plus a click, tuned per material
- * so walnut thuds, ceramic clicks and brass rings.
+ * so walnut thuds, ceramic clicks, brass rings and rubber thwocks.
  */
 
 type Partial = [freq: number, decay: number, amp: number]
@@ -32,6 +32,15 @@ const VOICES: Record<Material, { partials: Partial[]; click: { type: BiquadFilte
       [7120, 0.14, 0.2],
     ],
     click: { type: 'highpass', f: 3500, dur: 0.008, amp: 0.35 },
+  },
+  // Live rubber round a brass core: a soft, springy thwock under a faint ring.
+  rubber: {
+    partials: [
+      [148, 0.16, 1],
+      [311, 0.09, 0.5],
+      [1318, 0.2, 0.12],
+    ],
+    click: { type: 'lowpass', f: 900, dur: 0.022, amp: 0.5 },
   },
 }
 

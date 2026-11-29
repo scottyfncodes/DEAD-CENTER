@@ -1,4 +1,4 @@
-import { BALL_R, POCKET_R, RAIL_T } from '../physics/constants'
+import { BALL_R, POCKET_R, RAIL_T, TUNNEL_R } from '../physics/constants'
 import { simulate, type ShotResult } from '../physics/sim'
 import { buildWorld, contact, type World } from '../physics/world'
 import type { LevelDef, Shot } from './types'
@@ -53,6 +53,23 @@ export function structuralProblems(level: LevelDef): string[] {
       const b = panels[j]
       if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 1e-6 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 1e-6) out.push(`${a.kind} and ${b.kind} panels overlap`)
     }
+  }
+  for (const [i, t] of (level.tunnels ?? []).entries()) {
+    if (!inside({ x: t.x1, y: t.y1 }, TUNNEL_R)) out.push(`tunnel ${i} mouth overlaps the edge of the board`)
+    if (!inside({ x: t.x2, y: t.y2 }, BALL_R)) out.push(`tunnel ${i} exit is off the board`)
+    if (Math.hypot(t.x1 - level.pocket.x, t.y1 - level.pocket.y) < TUNNEL_R + POCKET_R + 0.4) out.push(`tunnel ${i} mouth crowds the pocket`)
+    if (Math.hypot(t.x1 - level.ball.x, t.y1 - level.ball.y) < TUNNEL_R + BALL_R + 0.6) out.push(`tunnel ${i} mouth is under the ball`)
+    if (Math.hypot(t.x2 - level.pocket.x, t.y2 - level.pocket.y) < POCKET_R + BALL_R) out.push(`tunnel ${i} exits into the pocket`)
+    for (const [j, u] of (level.tunnels ?? []).entries()) {
+      if (Math.hypot(t.x2 - u.x1, t.y2 - u.y1) < TUNNEL_R + BALL_R) out.push(`tunnel ${i} exits onto tunnel ${j}'s mouth`)
+    }
+    for (const c of world.colliders) {
+      if (contact(c, t.x2, t.y2, BALL_R + 0.05)) out.push(`tunnel ${i} exits into collider ${c.id} (${c.kind})`)
+      if (contact(c, t.x1, t.y1, TUNNEL_R)) out.push(`tunnel ${i} mouth is covered by collider ${c.id} (${c.kind})`)
+    }
+  }
+  for (const g of level.glass ?? []) {
+    if (g.x - g.w / 2 < -1e-6 || g.x + g.w / 2 > w + 1e-6 || g.y - g.h / 2 < -1e-6 || g.y + g.h / 2 > h + 1e-6) out.push('glass panel runs off the board')
   }
   for (const o of level.openings ?? []) {
     const len = o.side === 'near' || o.side === 'far' ? w : h

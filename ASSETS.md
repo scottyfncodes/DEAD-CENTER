@@ -11,7 +11,7 @@ machine-readable form for licence checks (`first_party: true`); it lives at the 
 | Share image | `public/og-after-hours.jpg` (current, licence in its `.license.json`), `public/og.jpg` (first release) | Original artwork made for DEAD CENTER | Proprietary, all rights reserved (HaveAnApp) |
 | App icon (After Hours) and brand | `public/icons/`, `public/brand/` | Original artwork made for DEAD CENTER with GITCRAFT (each file's `.license.json` beside it) | Proprietary, all rights reserved (HaveAnApp) |
 | Board, pieces and materials | `src/render/` | Generated in code at runtime (procedural timbers, brushed brass, the painted plinth and the workbench) | Project code |
-| The night watchman and the cat | `src/render/characters.ts` | Modelled in code from primitives at runtime | Project code |
+| The cat | `src/render/characters.ts` | Modelled in code from primitives at runtime | Project code |
 | Sound | `src/audio/sound.ts` | Synthesised in the browser with Web Audio; no audio files | Project code |
 | Big Shoulders Display | `src/fonts/` (from Fontsource) | Patric King / Chicago Design System, via Fontsource | SIL Open Font License 1.1 |
 | Space Mono | `src/fonts/` (from Fontsource) | Colophon Foundry, via Fontsource | SIL Open Font License 1.1 |

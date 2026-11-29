@@ -3,14 +3,14 @@ import { track } from '../analytics/pulse'
 import { COLLECTIONS, LEVELS } from '../levels/collection'
 import type { LevelDef, Shot } from '../levels/types'
 import { worldFor } from '../levels/validate'
-import { BALL_R, DEAD_CENTER_OFFSET, POCKET_R } from '../physics/constants'
+import { BALL_R, DEAD_CENTER_OFFSET, POCKET_R, TUNNEL_R } from '../physics/constants'
 import * as workbench from '../modes/workbench'
 import { isLaunchable, simulate, type ShotResult } from '../physics/sim'
 import { WorkshopRenderer, type Rect } from '../render/scene'
 import { planSVG } from '../ui/plan'
 import { AimTracker, maxPullFor, wrapDeg } from './aim'
 import * as save from './save'
-import { WatchmanVoice } from './voice'
+import { ShotVoice } from './voice'
 import { parseShot } from './share'
 
 type Phase = 'ready' | 'aiming' | 'rolling' | 'dropping' | 'falling' | 'settled' | 'resetting' | 'sunk'
@@ -67,7 +67,7 @@ export class Game {
   /** How many pieces this player knew at the start of this visit (for the New tags). */
   private knownAtStart = 0
   private lastSink: { shot: Shot; attempts: number; ace: boolean; deadCenter: boolean } | null = null
-  private voice = new WatchmanVoice()
+  private voice = new ShotVoice()
   /** Lights-on: seconds since PLAY on the title (-1 when not running), and what to do once the lamp is up. */
   private lampT = -1
   private afterLights: (() => void) | null = null
@@ -82,7 +82,6 @@ export class Game {
     attempts: $('attempts'),
     voice: $('voice'),
     voiceLine: $('voice-line'),
-    voiceWho: $('voice-who'),
     bonk: $('bonk'),
     title: $('title'),
     play: $<HTMLButtonElement>('btn-play'),
@@ -183,9 +182,9 @@ export class Game {
     }
   }
 
-  /** The title: the shop after closing, lamp off, the watchman's torch the only light. */
+  /** The title: the shop after closing, lamp off but for its pilot glow. */
   private openTitle() {
-    // The shop is closed: just the lamp's pilot glow, and the watchman's torch.
+    // The shop is closed: just the lamp's pilot glow.
     this.r.setLamp(TITLE_GLOW)
     const solved = LEVELS.filter((l) => save.isSolved(this.data, l.id)).length
     this.els.titleCount.textContent = `${LEVELS.length} pieces`
@@ -226,7 +225,7 @@ export class Game {
       this.offerShared()
     } catch (err) {
       console.warn('Workbench unavailable', err)
-      this.say('The Workbench is not available right now.', 3, false)
+      this.say('The Workbench is not available right now.', 3)
     }
   }
 
@@ -464,13 +463,22 @@ export class Game {
       case 'rolling': {
         const shot = this.shot!
         const p = this.sample(shot, Math.min(t, shot.endTime))
-        this.moveBall(p.x, p.y)
+        const under = this.tunnelAt(shot, t)
+        if (under) this.showTunnel(under, t)
+        else this.moveBall(p.x, p.y)
         while (this.eventIdx < shot.events.length && shot.events[this.eventIdx].t <= t) {
           const e = shot.events[this.eventIdx++]
-          if (e.kind === 'hit') this.sound.hit(e.mat, e.intensity)
-          else if (e.kind === 'rim' && shot.outcome !== 'sunk') this.sound.rim(e.intensity)
+          if (e.kind === 'hit') {
+            this.sound.hit(e.mat, e.intensity)
+            if (e.mat === 'rubber') this.r.kick(e.x, e.y)
+          } else if (e.kind === 'rim' && shot.outcome !== 'sunk') this.sound.rim(e.intensity)
+          else if (e.kind === 'tunnel') {
+            // A rattle down the mouth, then a knock as it comes up under the hood.
+            this.sound.rim(Math.max(2, e.speed))
+            this.sound.hit('brass', Math.max(2.5, e.speed * 0.6), e.transit / this.timeScale)
+          }
         }
-        const v = this.speedAt(shot, t)
+        const v = under ? 0 : this.speedAt(shot, t)
         const d = Math.hypot(p.x - this.level.pocket.x, p.y - this.level.pocket.y)
         this.sound.rolling(v, d < POCKET_R)
         if (t >= shot.endTime) this.finishShot()
@@ -486,7 +494,7 @@ export class Game {
         this.r.rollBall(x - this.pos.x, y - this.pos.y)
         this.pos = { x, y }
         this.r.setBall(x, y, drop)
-        // The drop plays in full view (lamp swell, the watchman's hop, the cat's ear) before the card rises.
+        // The drop plays in full view (lamp swell, the cat's ear) before the card rises.
         if (t > (this.reducedMotion.matches ? 0.62 : 0.62 + CARD_HOLD)) this.complete()
         break
       }
@@ -594,8 +602,40 @@ export class Game {
     this.r.rollBall(x - this.pos.x, y - this.pos.y)
     this.pos = { x, y }
     const d = Math.hypot(x - this.level.pocket.x, y - this.level.pocket.y)
-    const dip = d < POCKET_R ? ((POCKET_R - d) / POCKET_R) * 0.26 : 0
+    let dip = d < POCKET_R ? ((POCKET_R - d) / POCKET_R) * 0.26 : 0
+    // Rolling over a tunnel mouth, the ball tips in a little too.
+    for (const tn of this.level.tunnels ?? []) {
+      const dt = Math.hypot(x - tn.x1, y - tn.y1)
+      if (dt < TUNNEL_R) dip = Math.max(dip, ((TUNNEL_R - dt) / TUNNEL_R) * 0.3)
+    }
     this.r.setBall(x, y, dip + extraDrop, scale)
+  }
+
+  /** The tunnel the ball is in at time t (from the drop at its mouth until just after it comes up), if any. */
+  private tunnelAt(shot: ShotResult, t: number) {
+    for (const e of shot.events) {
+      if (e.kind === 'tunnel' && t >= e.t && t < e.t + e.transit + shot.frameDt) return e
+    }
+    return null
+  }
+
+  /** Underground: the ball drops through the mouth, is out of sight, then rises under the exit hood. */
+  private showTunnel(e: { t: number; x1: number; y1: number; x2: number; y2: number; transit: number }, t: number) {
+    const u = t - e.t
+    const left = e.t + e.transit - t
+    const SINK = 0.14
+    const RISE = 0.12
+    if (u < SINK) {
+      const k = u / SINK
+      this.pos = { x: e.x1, y: e.y1 }
+      this.r.setBall(e.x1, e.y1, 0.3 + k * k * (BALL_R * 2 + 0.2))
+    } else if (left > RISE) {
+      this.r.setBall(e.x1, e.y1, 0, 1, false)
+    } else {
+      const k = Math.max(0, left / RISE)
+      this.pos = { x: e.x2, y: e.y2 }
+      this.r.setBall(e.x2, e.y2, k * k * 0.5)
+    }
   }
 
   private sample(shot: ShotResult, t: number) {
@@ -817,9 +857,9 @@ export class Game {
         return
       }
       await navigator.clipboard.writeText(`${text} ${url.href}`)
-      this.say('Link copied.', 2.4, false)
+      this.say('Link copied.', 2.4)
     } catch (err) {
-      if ((err as DOMException)?.name !== 'AbortError') this.say('Could not share from this browser.', 2.6, false)
+      if ((err as DOMException)?.name !== 'AbortError') this.say('Could not share from this browser.', 2.6)
     }
   }
 
@@ -901,20 +941,19 @@ export class Game {
     if (focus) this.els.collectionBtn.focus({ preventScroll: true })
   }
 
-  /** A line in the caption under the board: the watchman's, unless it is the game itself talking. */
-  private say(text: string | null, seconds = 2.4, watchman = true) {
+  /** A line in the caption under the board. */
+  private say(text: string | null, seconds = 2.4) {
     if (!text) {
       this.els.voice.classList.remove('is-on')
       this.voiceTimer = 0
       return
     }
     this.els.voiceLine.textContent = text
-    this.els.voiceWho.hidden = !watchman
     this.els.voice.classList.add('is-on')
     this.voiceTimer = seconds
   }
 
-  /** BONK, drawn where it went wrong. Rare by design (see WatchmanVoice). */
+  /** BONK, drawn where it went wrong. Rare by design (see ShotVoice). */
   private showBonk(at: { x: number; y: number }) {
     const p = this.r.boardToScreen(at.x, at.y)
     const el = this.els.bonk

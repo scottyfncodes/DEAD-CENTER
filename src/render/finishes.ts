@@ -29,5 +29,10 @@ export const FINISHES: Record<CollectionId, Finish> = {
   felt: { wood: 'mahogany', field: [122, 60, 42], rail: [92, 44, 32], seed: 47, lines: 44, stringing: 0xe9d7a8 },
   tilt: { wood: 'pear', field: [182, 128, 92], rail: [122, 82, 58], seed: 53, lines: 58, stringing: 0x3d2a1c },
   master: { wood: 'bog oak', field: [52, 42, 36], rail: [38, 31, 27], seed: 59, lines: 34, stringing: 0xc9a764 },
+  glass: { wood: 'wenge', field: [78, 58, 46], rail: [56, 42, 34], seed: 67, lines: 70, stringing: 0xe6dcc4 },
+  rubber: { wood: 'padauk', field: [164, 72, 44], rail: [118, 50, 32], seed: 71, lines: 36, stringing: 0xf0e2bc },
+  curves: { wood: 'yew', field: [184, 118, 70], rail: [126, 78, 46], seed: 73, lines: 52, stringing: 0x3a281a },
+  tunnels: { wood: 'burr walnut', field: [100, 66, 44], rail: [70, 46, 32], seed: 79, lines: 28, stringing: 0xe8d6a8 },
+  grand: { wood: 'amboyna', field: [142, 80, 50], rail: [92, 50, 34], seed: 83, lines: 42, stringing: 0xd9b46a },
   workbench: { wood: 'beech', field: [196, 150, 106], rail: [136, 98, 66], seed: 61, lines: 48, stringing: 0x5a3c24 },
 }

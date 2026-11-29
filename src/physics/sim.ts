@@ -7,6 +7,8 @@ import {
   FELT_DAMP,
   FELT_DECEL,
   FRAME_EVERY,
+  ARC_GLIDE,
+  GLASS_GRIP,
   IMPACT_THRESHOLD,
   LINEAR_DAMP,
   MATERIALS,
@@ -18,6 +20,11 @@ import {
   POCKET_R,
   ROLL_DECEL,
   STOP_SPEED,
+  TUNNEL_CAPTURE,
+  TUNNEL_KEEP,
+  TUNNEL_PULL,
+  TUNNEL_R,
+  TUNNEL_TRANSIT,
   type Material,
 } from './constants'
 import { contact, type World } from './world'
@@ -29,6 +36,8 @@ export type ShotEvent =
   | { t: number; kind: 'rim'; intensity: number; offset: number }
   | { t: number; kind: 'capture'; speed: number }
   | { t: number; kind: 'edge' }
+  /** Dropped into a tunnel mouth at t; comes out of the far end `transit` seconds later. */
+  | { t: number; kind: 'tunnel'; x1: number; y1: number; x2: number; y2: number; transit: number; speed: number }
 
 export interface ShotResult {
   outcome: Outcome
@@ -88,11 +97,55 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
   let overHole = false
   let entryOffset: number | null = null
   const zones = world.zones
+  const tunnels = world.tunnels
+  /** Steps left underground (0: on the board), and where the ball comes up. */
+  let underground = 0
+  let emerge = { x: 0, y: 0, vx: 0, vy: 0 }
+  const transitSteps = Math.round(TUNNEL_TRANSIT / DT)
   const maxSteps = Math.round(MAX_TIME / DT)
   let step = 0
 
   for (; step < maxSteps; step++) {
     const t = (step + 1) * DT
+
+    // Underground in a tunnel: the ball waits at the mouth (out of sight), then comes up at the far end.
+    if (underground > 0) {
+      underground--
+      if (record && (step + 1) % FRAME_EVERY === 0) frames.push(x, y)
+      if (underground === 0) {
+        x = emerge.x
+        y = emerge.y
+        vx = emerge.vx
+        vy = emerge.vy
+      }
+      continue
+    }
+
+    // Tunnel mouths: a ball passing near the centre drops in; near the rim it is drawn toward it.
+    let dropped = false
+    for (let i = 0; i < tunnels.length; i++) {
+      const tn = tunnels[i]
+      const tx = tn.x1 - x
+      const ty = tn.y1 - y
+      const td = Math.sqrt(tx * tx + ty * ty)
+      if (td >= TUNNEL_R) continue
+      if (td < TUNNEL_CAPTURE) {
+        const sp = Math.sqrt(vx * vx + vy * vy) * TUNNEL_KEEP
+        events.push({ t, kind: 'tunnel', x1: tn.x1, y1: tn.y1, x2: tn.x2, y2: tn.y2, transit: TUNNEL_TRANSIT, speed: sp })
+        x = tn.x1
+        y = tn.y1
+        emerge = { x: tn.x2, y: tn.y2, vx: tn.ux * sp, vy: tn.uy * sp }
+        underground = transitSteps
+        dropped = true
+        break
+      }
+      vx += (tx / td) * TUNNEL_PULL * DT
+      vy += (ty / td) * TUNNEL_PULL * DT
+    }
+    if (dropped) {
+      if (record && (step + 1) % FRAME_EVERY === 0) frames.push(x, y)
+      continue
+    }
 
     // Pocket influence: a centre over the hole tilts toward it.
     const dpx = px - x
@@ -113,10 +166,12 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
     // Surfaces under the ball's centre: felt slows it, a slope pushes it downhill.
     let onFelt = false
     let onSlope = false
+    let onGlass = false
     for (let i = 0; i < zones.length; i++) {
       const z = zones[i]
       if (x < z.minx || x > z.maxx || y < z.miny || y > z.maxy) continue
       if (z.kind === 'felt') onFelt = true
+      else if (z.kind === 'glass') onGlass = true
       else {
         onSlope = true
         vx += z.ax * DT
@@ -127,7 +182,8 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
     // Rolling resistance.
     let speed = Math.sqrt(vx * vx + vy * vy)
     if (speed > 0) {
-      const decel = ROLL_DECEL + LINEAR_DAMP * speed + (inHole ? POCKET_DRAG : 0) + (onFelt ? FELT_DECEL + FELT_DAMP * speed : 0)
+      const roll = (ROLL_DECEL + LINEAR_DAMP * speed) * (onGlass && !onFelt ? GLASS_GRIP : 1)
+      const decel = roll + (inHole ? POCKET_DRAG : 0) + (onFelt ? FELT_DECEL + FELT_DAMP * speed : 0)
       const next = speed - decel * DT
       const k = next > 0 ? next / speed : 0
       vx *= k
@@ -168,8 +224,12 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
         const m = MATERIALS[col.mat]
         const tx = vx - vn * bnx
         const ty = vy - vn * bny
-        vx = tx * m.grip - bnx * vn * m.restitution
-        vy = ty * m.grip - bny * vn * m.restitution
+        // Live rubber gives back at least its own kick, however gently the ball arrived.
+        const out = m.kick ? Math.max(-vn * m.restitution, m.kick) : -vn * m.restitution
+        // A ball riding round a curved rail touches it every step; only a real knock costs it grip there.
+        const grip = col.kind === 'arc' && -vn < ARC_GLIDE ? 1 : m.grip
+        vx = tx * grip + bnx * out
+        vy = ty * grip + bny * out
         const impact = -vn
         if (impact > IMPACT_THRESHOLD) {
           const prev = lastHit.get(col.id)

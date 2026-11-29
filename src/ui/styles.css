@@ -1,7 +1,7 @@
 /*
  * DEAD CENTER: After Hours.
  * The model shop after closing: night navy, one warm desk lamp, shop-sign lettering (Big Shoulders)
- * and a watchman's logbook (Space Mono). Palette and jobs: art-direction (direction.json).
+ * and a shop logbook (Space Mono). Palette and jobs: art-direction (direction.json).
  */
 :root {
   --night: #0e1f33;
@@ -274,7 +274,7 @@ button {
   min-height: 0;
 }
 
-/* Footer: the watchman's caption above, the attempt count and Reset below */
+/* Footer: the caption above, the attempt count and Reset below */
 .bottom {
   grid-area: bottom;
   display: grid;
@@ -298,7 +298,7 @@ button {
 .voice {
   grid-area: voice;
   margin: 0;
-  /* Room is always kept for a line, so the board never jumps when he speaks. */
+  /* Room is always kept for a line, so the board never jumps when a line appears. */
   min-height: 54px;
   display: flex;
   flex-direction: column;
@@ -313,13 +313,6 @@ button {
 .voice.is-on {
   opacity: 1;
   transform: none;
-}
-
-.voice__who {
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .voice__line {
@@ -489,14 +482,6 @@ button {
   grid-area: text;
   align-self: center;
   min-width: 0;
-}
-
-.result__who {
-  margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .result__line {

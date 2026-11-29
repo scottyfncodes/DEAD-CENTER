@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { BALL_R, BAR_R, POCKET_R, RAIL_T } from '../physics/constants'
+import { BALL_R, BAR_R, POCKET_R, RAIL_T, TUNNEL_R } from '../physics/constants'
 import { buildRails } from '../physics/world'
 import type { LevelDef } from '../levels/types'
-import { brushedTexture, contactShadowTexture, dotTexture, feltTexture, radialFadeTexture, slopeTexture, walnutTexture } from './textures'
+import { brushedTexture, contactShadowTexture, dotTexture, feltTexture, glassTexture, radialFadeTexture, slopeTexture, walnutTexture } from './textures'
 import { FINISHES, type Finish } from './finishes'
-import { Cat, Watchman, type Reaction } from './characters'
+import { Cat, type Reaction } from './characters'
 import type { CollectionId } from '../levels/types'
 
 /** Heights in world units (y is up; board y maps to world -z). */
@@ -30,6 +30,20 @@ export interface Rect {
   y: number
   w: number
   h: number
+}
+
+/** The aim arrow and power ring: sizes in board units, colours. */
+const AIM = {
+  core: 0xfff3da,
+  hot: 0xffb35c,
+  ink: 0x1b120c,
+  shaftStart: 0.13,
+  shaftEnd: 0.1,
+  headLength: 0.62,
+  headWidth: 0.36,
+  edge: 0.07,
+  /** Gap between the ball's edge and the start of the shaft. */
+  gap: 0.32,
 }
 
 const PALETTE = {
@@ -98,6 +112,11 @@ function subtract(a: number, b: number, cuts: Array<[number, number]>): Array<[n
   return out.filter(([s0, s1]) => s1 - s0 > 0.05)
 }
 
+/** Enamel colours that pair each tunnel's mouth with its exit hood. */
+const TUNNEL_ENAMEL = [0x2a8c92, 0xa0466f, 0x4a72b8]
+/** Kicker: height of the live-rubber ring's centre. */
+const KICK_RING_Y = 0.42
+
 const SPARKS = 40
 const BURST_LIFE = 0.9
 
@@ -125,23 +144,86 @@ function planarUV(geo: THREE.BufferGeometry, along: 'x' | 'z', scale = 7) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
 }
 
-/** A ring shader that draws the power arc around the ball. */
+/** A ring shader that draws the power arc around the ball: an ink track with a pale fill that grows with power. */
 function powerArcMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uPower: { value: 0 }, uColor: { value: new THREE.Color(PALETTE.brass) }, uTrack: { value: new THREE.Color(PALETTE.ink) } },
+    uniforms: { uPower: { value: 0 }, uOpacity: { value: 1 }, uColor: { value: new THREE.Color(AIM.core) }, uTrack: { value: new THREE.Color(AIM.ink) } },
     vertexShader: /* glsl */ `
       varying vec2 vPos;
       void main() { vPos = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uPower; uniform vec3 uColor; uniform vec3 uTrack;
+      uniform float uPower; uniform float uOpacity; uniform vec3 uColor; uniform vec3 uTrack;
       varying vec2 vPos;
       void main() {
         // Fills symmetrically from the back of the ball (the pull side) as power grows.
         float a = abs(atan(vPos.x, -vPos.y)) / 3.1415927;
-        if (a <= uPower) gl_FragColor = vec4(uColor * 1.15, 0.95);
-        else gl_FragColor = vec4(uTrack, 0.16);
+        float aa = fwidth(a) * 1.5;
+        float fill = 1.0 - smoothstep(uPower - aa, uPower + aa, a);
+        vec3 col = mix(uTrack, uColor, fill);
+        gl_FragColor = vec4(col, mix(0.55, 1.0, fill) * uOpacity);
+        #include <colorspace_fragment>
+      }`,
+  })
+}
+
+/**
+ * The aim arrow: a tapered shaft and a head, drawn as a distance field on one quad so it stays crisp at
+ * any zoom. A pale core with a dark ink edge reads on every timber, from pale maple to ebony.
+ * The quad is laid along +x from the ball; uLen is the shaft length in board units.
+ */
+function aimArrowMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uLen: { value: 3 },
+      uOpacity: { value: 1 },
+      uCore: { value: new THREE.Color(AIM.core) },
+      uHot: { value: new THREE.Color(AIM.hot) },
+      uInk: { value: new THREE.Color(AIM.ink) },
+      uPower: { value: 0 },
+      uSize: { value: new THREE.Vector2(1, 1) },
+      uPad: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      uniform vec2 uSize; uniform float uPad;
+      varying vec2 vPos;
+      void main() {
+        // The geometry is a unit quad along +x; size it here, in arrow space (x from the shaft's start).
+        vec3 p = vec3(position.x * uSize.x, position.y, position.z * uSize.y);
+        vPos = vec2(p.x - uPad, p.z);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uLen; uniform float uOpacity; uniform float uPower;
+      uniform vec3 uCore; uniform vec3 uHot; uniform vec3 uInk;
+      varying vec2 vPos;
+      const float HEAD_L = ${AIM.headLength.toFixed(3)};
+      const float HEAD_W = ${AIM.headWidth.toFixed(3)};
+      const float EDGE = ${AIM.edge.toFixed(3)};
+      void main() {
+        float x = vPos.x;
+        float y = abs(vPos.y);
+        // Shaft: tapers a little toward the head.
+        float t = clamp(x / uLen, 0.0, 1.0);
+        float hw = mix(${AIM.shaftStart.toFixed(3)}, ${AIM.shaftEnd.toFixed(3)}, t);
+        float dShaft = max(y - hw, max(-x, x - uLen));
+        // Head: an isosceles triangle whose base sits on the end of the shaft.
+        float tip = uLen + HEAD_L;
+        vec2 n = normalize(vec2(HEAD_W, HEAD_L));
+        float dHead = max(uLen - 0.02 - x, dot(vec2(x - tip, y), n));
+        float d = min(dShaft, dHead);
+        float aa = fwidth(d) * 1.2;
+        float shape = 1.0 - smoothstep(EDGE - aa, EDGE + aa, d);
+        float core = 1.0 - smoothstep(-aa, aa, d);
+        if (shape <= 0.0) discard;
+        // The core warms toward lamp orange as power rises; the near end fades in from the ball.
+        vec3 fillCol = mix(uCore, uHot, smoothstep(0.55, 1.0, uPower));
+        vec3 col = mix(uInk, fillCol, core);
+        float fadeIn = smoothstep(0.0, 0.35, x);
+        gl_FragColor = vec4(col, shape * uOpacity * mix(0.35, 1.0, fadeIn));
         #include <colorspace_fragment>
       }`,
   })
@@ -162,7 +244,8 @@ export class WorkshopRenderer {
   private ball: THREE.Mesh
   private ballQuat = new THREE.Quaternion()
   private aim = new THREE.Group()
-  private aimDots: THREE.InstancedMesh
+  private arrow: THREE.Mesh
+  private arrowMat: THREE.ShaderMaterial
   private arc: THREE.Mesh
   private arcMat: THREE.ShaderMaterial
   private ghost: THREE.InstancedMesh
@@ -177,7 +260,6 @@ export class WorkshopRenderer {
   private desk: THREE.Mesh
   private plinth = new THREE.Group()
   private plinthMat: THREE.MeshPhysicalMaterial
-  readonly watchman = new Watchman()
   readonly cat = new Cat()
   /** Lamp brightness 0..1 (0 on the title: the shop is dark). */
   private lamp = 1
@@ -185,7 +267,6 @@ export class WorkshopRenderer {
   /** A moment of extra lamplight when a ball drops (0..1, decays). */
   private swell = 0
   private swellPeak = 0
-  private ballWorld = new THREE.Vector3()
   private still = false
   private mats: {
     walnut: THREE.MeshStandardMaterial
@@ -194,7 +275,10 @@ export class WorkshopRenderer {
     brass: THREE.MeshStandardMaterial
     cup: THREE.MeshStandardMaterial
     felt: THREE.MeshPhysicalMaterial
+    rubber: THREE.MeshStandardMaterial
   }
+  /** Kicker rings on the current board, and how much each is still swelling from its last kick (0..1). */
+  private kickers: Array<{ x: number; y: number; ring: THREE.Mesh; pulse: number }> = []
   /** Lacquered timber per collection, made on first use and kept. */
   private finishes = new Map<CollectionId, { field: THREE.MeshPhysicalMaterial; rail: THREE.MeshPhysicalMaterial; stringing: THREE.MeshStandardMaterial }>()
   /** Materials shared across levels: never disposed when a board is rebuilt. */
@@ -235,6 +319,8 @@ export class WorkshopRenderer {
       // The pocket is lined with dark baize.
       cup: new THREE.MeshStandardMaterial({ color: PALETTE.cup, map: feltTexture(128, [30, 24, 20]), roughness: 1, metalness: 0, side: THREE.BackSide, envMapIntensity: 0.1 }),
       felt: new THREE.MeshPhysicalMaterial({ map: feltTexture(), roughness: 0.95, metalness: 0, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x9fc2a8), envMapIntensity: 0.35 }),
+      // Live rubber: a warm red, soft and matte.
+      rubber: new THREE.MeshStandardMaterial({ color: 0xc8402f, roughness: 0.72, metalness: 0, envMapIntensity: 0.4 }),
     }
     for (const m of Object.values(this.mats)) this.keep.add(m)
     this.rimMat = this.mats.brass.clone()
@@ -271,7 +357,7 @@ export class WorkshopRenderer {
     this.scene.add(this.desk)
     this.plinthMat = new THREE.MeshPhysicalMaterial({ color: 0x2d5a86, roughness: 0.55, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, envMapIntensity: 0.4 })
     this.keep.add(this.plinthMat)
-    this.scene.add(this.plinth, this.watchman.root, this.cat.root)
+    this.scene.add(this.plinth, this.cat.root)
 
     this.scene.add(this.board)
 
@@ -283,21 +369,27 @@ export class WorkshopRenderer {
     this.ball.castShadow = true
     this.scene.add(this.ball)
 
-    // Aim indicator: a short brass bead line and a power arc around the ball.
+    // Aim indicator: a bold arrow in the launch direction and a power ring around the ball.
     const dot = dotTexture()
     const beadGeo = new THREE.CircleGeometry(1, 16)
     beadGeo.rotateX(-Math.PI / 2)
-    this.aimDots = new THREE.InstancedMesh(beadGeo, new THREE.MeshBasicMaterial({ color: PALETTE.brass, transparent: true, depthWrite: false }), 16)
-    this.aimDots.frustumCulled = false
+    this.arrowMat = aimArrowMaterial()
+    // A unit-wide quad, laid flat along +x; scaled to the arrow's length each frame.
+    const arrowGeo = new THREE.PlaneGeometry(1, 1)
+    arrowGeo.rotateX(-Math.PI / 2)
+    arrowGeo.translate(0.5, 0, 0)
+    this.arrow = new THREE.Mesh(arrowGeo, this.arrowMat)
+    this.arrow.frustumCulled = false
+    this.arrow.renderOrder = 3
     this.arcMat = powerArcMaterial()
-    const arcGeo = new THREE.RingGeometry(BALL_R + 0.22, BALL_R + 0.34, 72, 1)
+    const arcGeo = new THREE.RingGeometry(BALL_R + 0.16, BALL_R + 0.36, 96, 1)
     this.arc = new THREE.Mesh(arcGeo, this.arcMat)
     this.arc.rotation.x = -Math.PI / 2
     // The arc starts at the launch direction (+x in the aim group's frame).
     this.arc.rotation.z = -Math.PI / 2
-    this.aim.add(this.aimDots, this.arc)
+    this.arc.renderOrder = 3
+    this.aim.add(this.arrow, this.arc)
     this.aim.visible = false
-    this.aim.renderOrder = 3
     this.scene.add(this.aim)
 
     // Ghost of the previous shot: faint graphite dots, and a ring where it stopped.
@@ -462,10 +554,13 @@ export class WorkshopRenderer {
     const surge = this.swellPeak * Math.sin(Math.min(1, this.swell) * Math.PI * 0.5) ** 2
     this.key.intensity = LAMP_POWER * this.lamp * flicker * (1 + surge)
     this.sky.intensity = 0.42 + (1 - this.lamp) * 0.25
-    this.ball.getWorldPosition(this.ballWorld)
-    this.watchman.lookAt(this.ballWorld)
-    this.watchman.update(dt, this.still)
     this.cat.update(dt, this.still)
+    for (const k of this.kickers) {
+      if (k.pulse <= 0) continue
+      k.pulse = Math.max(0, k.pulse - dt / 0.28)
+      const s = 1 + Math.sin(k.pulse * Math.PI) * 0.16
+      k.ring.scale.set(s, s, 1 + (s - 1) * 1.6)
+    }
     this.stepGlide(dt)
     if (this.introT < 1) {
       this.introT = Math.min(1, this.introT + dt / 0.42)
@@ -541,6 +636,12 @@ export class WorkshopRenderer {
     const hole = new THREE.Path()
     hole.absarc(level.pocket.x, level.pocket.y, POCKET_R + bev, 0, Math.PI * 2, true)
     shape.holes.push(hole)
+    // Tunnel mouths go through the board too.
+    for (const t of level.tunnels ?? []) {
+      const mouth = new THREE.Path()
+      mouth.absarc(t.x1, t.y1, TUNNEL_R + bev, 0, Math.PI * 2, true)
+      shape.holes.push(mouth)
+    }
     const slab = new THREE.ExtrudeGeometry(shape, { depth: SLAB_D - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 48 })
     slab.rotateX(-Math.PI / 2)
     slab.translate(0, -SLAB_D + bev, 0)
@@ -597,10 +698,19 @@ export class WorkshopRenderer {
       g.add(m)
     }
 
+    // Polished glass panels: a deep cool tint under a mirror-bright clear coat.
+    for (const gl of level.glass ?? []) {
+      const mat = new THREE.MeshPhysicalMaterial({ map: glassTexture(gl.w, gl.h), roughness: 0.08, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.5 })
+      const m = new THREE.Mesh(panelGeometry(gl, level.pocket, POCKET_R + 0.09), mat)
+      m.position.y = 0.005
+      m.receiveShadow = true
+      g.add(m)
+    }
+
     // Inlaid stringing: a pale line just inside the rails, interrupted where a panel or the pocket meets it.
     const inset = 0.34
     const sw = 0.055
-    const zones = [...(level.felts ?? []), ...(level.slopes ?? [])]
+    const zones = [...(level.felts ?? []), ...(level.slopes ?? []), ...(level.glass ?? [])]
     const pr = POCKET_R + 0.25
     const lines: Array<{ along: 'x' | 'y'; at: number; a: number; b: number }> = [
       { along: 'x', at: inset, a: inset, b: w - inset },
@@ -712,6 +822,96 @@ export class WorkshopRenderer {
       }
     }
 
+    // Kickers: a turned brass core in a ring of live rubber.
+    this.kickers = []
+    for (const k of level.kickers ?? []) {
+      const r = k.r
+      const core = r - 0.2
+      const pts = [
+        new THREE.Vector2(0, -0.05),
+        new THREE.Vector2(core * 1.12, -0.05),
+        new THREE.Vector2(core * 1.12, 0.1),
+        new THREE.Vector2(core, 0.14),
+        new THREE.Vector2(core, POST_H - 0.26),
+        new THREE.Vector2(core * 0.9, POST_H - 0.14),
+        new THREE.Vector2(core * 0.55, POST_H - 0.04),
+        new THREE.Vector2(0, POST_H - 0.02),
+      ]
+      const post = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), this.mats.brass)
+      post.position.copy(w3(k.x, k.y, 0))
+      post.castShadow = post.receiveShadow = true
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r - 0.17, 0.17, 14, 48), this.mats.rubber)
+      ring.rotation.x = -Math.PI / 2
+      ring.position.copy(w3(k.x, k.y, KICK_RING_Y))
+      ring.castShadow = ring.receiveShadow = true
+      g.add(post, ring)
+      this.kickers.push({ x: k.x, y: k.y, ring, pulse: 0 })
+    }
+
+    // Curved brass rails: an arc of the deflector bars' section, with a foot at each end.
+    for (const a of level.arcs ?? []) {
+      const a0 = (a.from * Math.PI) / 180
+      let span = ((a.to - a.from) * Math.PI) / 180
+      while (span <= 0) span += Math.PI * 2
+      const shape = new THREE.Shape()
+      const ro = a.r + BAR_R
+      const ri = a.r - BAR_R
+      shape.absarc(a.x, a.y, ro, a0, a0 + span, false)
+      shape.absarc(a.x, a.y, ri, a0 + span, a0, true)
+      shape.closePath()
+      const bevel = 0.05
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: BAR_H - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 2, curveSegments: Math.max(24, Math.round(span * 24)) })
+      geo.rotateX(-Math.PI / 2)
+      geo.translate(0, bevel, 0)
+      const m = new THREE.Mesh(geo, this.mats.brass)
+      m.castShadow = m.receiveShadow = true
+      g.add(m)
+      for (const e of [a0, a0 + span]) {
+        const ex = a.x + Math.cos(e) * a.r
+        const ey = a.y + Math.sin(e) * a.r
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(BAR_R, BAR_R, BAR_H, 20), this.mats.brass)
+        cap.position.copy(w3(ex, ey, BAR_H / 2))
+        cap.castShadow = cap.receiveShadow = true
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(BAR_R * 1.5, BAR_R * 1.7, 0.12, 20), this.mats.brass)
+        foot.position.copy(w3(ex, ey, 0.04))
+        foot.receiveShadow = true
+        g.add(cap, foot)
+      }
+    }
+
+    // Tunnels: a mouth through the board with an enamel lip, and a brass hood where the ball comes up,
+    // open toward its heading. Each pair shares an enamel colour.
+    for (const [i, t] of (level.tunnels ?? []).entries()) {
+      const enamel = new THREE.MeshPhysicalMaterial({ color: TUNNEL_ENAMEL[i % TUNNEL_ENAMEL.length], roughness: 0.25, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.12, envMapIntensity: 0.9 })
+      const depth = SLAB_D - 0.02
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(TUNNEL_R, TUNNEL_R * 0.94, depth, 40, 1, true), this.mats.cup)
+      cup.position.copy(w3(t.x1, t.y1, -depth / 2 + 0.01))
+      const floorDisc = new THREE.Mesh(new THREE.CircleGeometry(TUNNEL_R, 32), new THREE.MeshStandardMaterial({ color: 0x0b0806, roughness: 1, envMapIntensity: 0.05 }))
+      floorDisc.rotation.x = -Math.PI / 2
+      floorDisc.position.copy(w3(t.x1, t.y1, -depth + 0.02))
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(TUNNEL_R + 0.05, 0.11, 12, 56), enamel)
+      lip.rotation.x = -Math.PI / 2
+      lip.position.copy(w3(t.x1, t.y1, -0.01))
+      lip.receiveShadow = true
+      g.add(cup, floorDisc, lip)
+
+      const hood = new THREE.Group()
+      const hr = BALL_R + 0.2
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(hr, 32, 12, 0, Math.PI, 0, Math.PI / 2), this.mats.brass.clone())
+      ;(dome.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide
+      const band = new THREE.Mesh(new THREE.TorusGeometry(hr, 0.07, 10, 28, Math.PI), enamel)
+      band.rotation.x = Math.PI / 2
+      band.position.y = 0.04
+      hood.add(dome, band)
+      hood.position.copy(w3(t.x2, t.y2, 0))
+      hood.rotation.y = ((t.dir - 90) * Math.PI) / 180
+      hood.traverse((o) => {
+        const mm = o as THREE.Mesh
+        if (mm.isMesh) mm.castShadow = mm.receiveShadow = true
+      })
+      g.add(hood)
+    }
+
     // The desk lamp hangs above and to the right, behind the piece, so shadows fall toward the player
     // and the near-left corner of the plinth sits at the soft edge of its pool.
     const cx = w / 2
@@ -733,7 +933,7 @@ export class WorkshopRenderer {
     this.layout()
   }
 
-  /** The painted plinth under the board, with a gilt line round its top, the maker's plate, and its residents. */
+  /** The painted plinth under the board, with a gilt line round its top, the maker's plate, and the cat. */
   private buildPlinth(level: LevelDef) {
     for (const child of [...this.plinth.children]) {
       this.plinth.remove(child)
@@ -774,10 +974,8 @@ export class WorkshopRenderer {
       this.plinth.add(m)
     }
     this.plinth.add(this.makePlaque(level, w))
-    // The watchman stands at the near right corner; the cat sleeps at the far left, out of the way.
+    // The cat sleeps on the near left corner, out of the way.
     const edge = RAIL_T + PLINTH_M * 0.5
-    this.watchman.root.position.copy(w3(w + edge, -edge + 0.15, -SLAB_D))
-    this.watchman.root.scale.setScalar(1.55)
     this.cat.root.position.copy(w3(-edge + 0.15, -edge + 0.25, -SLAB_D))
     this.cat.root.rotation.y = 0.35
     this.cat.root.scale.setScalar(1.9)
@@ -786,22 +984,34 @@ export class WorkshopRenderer {
   /** Brightness of the desk lamp, 0 (dark shop) to 1. */
   setLamp(v: number) {
     this.lamp = Math.max(0, Math.min(1, v))
-    this.watchman.setTorch(this.lamp < 0.5 ? 1 : 0.55)
   }
 
   get lampLevel() {
     return this.lamp
   }
 
-  /** Let the residents react to how a shot went. A sink makes the lamp swell for a moment. */
+  /** Let the cat react to how a shot went. A sink makes the lamp swell for a moment. */
   react(kind: Reaction) {
     if (!this.still && (kind === 'sink' || kind === 'dead-center')) {
       this.swell = 1
       this.swellPeak = kind === 'dead-center' ? 0.75 : 0.45
     }
-    this.watchman.play(kind)
     if (kind === 'bonk' || kind === 'fall') this.cat.startle(kind === 'bonk' ? 0.4 : -0.3)
     else if (kind === 'sink' || kind === 'dead-center' || kind === 'near') this.cat.twitch()
+  }
+
+  /** The live rubber nearest a contact swells for a moment. */
+  kick(x: number, y: number) {
+    let best: (typeof this.kickers)[number] | null = null
+    let bd = Infinity
+    for (const k of this.kickers) {
+      const d = Math.hypot(k.x - x, k.y - y)
+      if (d < bd) {
+        bd = d
+        best = k
+      }
+    }
+    if (best && bd < 3) best.pulse = this.still ? 0 : 1
   }
 
   /** Freeze all idle motion (reduced motion). Reactions still pose, without animating. */
@@ -983,21 +1193,20 @@ export class WorkshopRenderer {
     this.aim.position.copy(w3(at.x, at.y, 0.035))
     this.aim.rotation.set(0, (angle * Math.PI) / 180, 0)
     this.arcMat.uniforms.uPower.value = armed ? power : 0
-    const length = 1.1 + 4.6 * power
-    const spacing = 0.4
-    const n = armed ? Math.min(16, Math.max(1, Math.floor(length / spacing))) : 0
-    for (let i = 0; i < n; i++) {
-      const t = i / Math.max(1, n - 1)
-      const r = 0.085 * (1 - t * 0.55)
-      this.dummy.position.set(BALL_R + 0.5 + i * spacing, 0, 0)
-      this.dummy.scale.setScalar(r)
-      this.dummy.updateMatrix()
-      this.aimDots.setMatrixAt(i, this.dummy.matrix)
-    }
-    this.aimDots.count = n
-    this.aimDots.instanceMatrix.needsUpdate = true
-    const mat = this.aimDots.material as THREE.MeshBasicMaterial
-    mat.opacity = armed ? 0.95 : 0.3
+    this.arcMat.uniforms.uOpacity.value = armed ? 1 : 0.55
+    // The arrow grows with power; an unarmed pull (too short to launch) shows only the ring.
+    this.arrow.visible = armed
+    const len = 1.6 + 6.2 * power
+    const start = BALL_R + AIM.gap
+    const pad = AIM.edge + 0.04
+    const total = len + AIM.headLength + pad * 2
+    const width = (AIM.headWidth + pad) * 2
+    // The quad spans [start - pad, start + len + head + pad] along x.
+    this.arrow.position.set(start - pad, 0, 0)
+    ;(this.arrowMat.uniforms.uSize.value as THREE.Vector2).set(total, width)
+    this.arrowMat.uniforms.uPad.value = pad
+    this.arrowMat.uniforms.uLen.value = len
+    this.arrowMat.uniforms.uPower.value = power
   }
 
   /** Lay a faint dotted trace along a previous shot's path (interleaved x,y frames). */
@@ -1018,6 +1227,11 @@ export class WorkshopRenderer {
       const x1 = frames[i]
       const y1 = frames[i + 1]
       const seg = Math.hypot(x1 - x0, y1 - y0)
+      // A jump between frames is a tunnel, not a path across the board: leave it out of the trace.
+      if (seg > 1) {
+        acc = spacing * 0.5
+        continue
+      }
       let along = acc
       while (along <= seg && n < max) {
         const t = seg > 0 ? along / seg : 0

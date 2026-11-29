@@ -142,5 +142,65 @@
  "long-odds": {
   "angle": 77,
   "power": 0.84
+ },
+ "the-rink": {
+  "angle": 90,
+  "power": 0.08
+ },
+ "black-ice": {
+  "angle": 54.585,
+  "power": 0.44
+ },
+ "thin-ice": {
+  "angle": 210.585,
+  "power": 0.26
+ },
+ "mind-the-gap": {
+  "angle": 90,
+  "power": 0.58
+ },
+ "pinball": {
+  "angle": 53.91,
+  "power": 0.88
+ },
+ "the-trampoline": {
+  "angle": 63.76,
+  "power": 0.76
+ },
+ "the-horseshoe": {
+  "angle": 66.82,
+  "power": 0.68
+ },
+ "the-hairpin": {
+  "angle": 64.345,
+  "power": 0.92
+ },
+ "full-circle": {
+  "angle": 66.86,
+  "power": 0.8
+ },
+ "the-shortcut": {
+  "angle": 90,
+  "power": 0.1
+ },
+ "two-doors": {
+  "angle": 304.245,
+  "power": 0.86
+ },
+ "the-underpass": {
+  "angle": 155.465,
+  "power": 0.96
+ },
+ "the-gauntlet": {
+  "angle": 31.295,
+  "power": 0.44
+ },
+ "clockwork": {
+  "angle": 14.38,
+  "power": 0.82
+ },
+ "the-grand-tour": {
+  "angle": 54.16,
+  "power": 0.28
  }
 }

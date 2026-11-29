@@ -5,15 +5,24 @@ import { DEAD_CENTER_OFFSET } from '../src/physics/constants'
 import deadCenter from './fixtures/dead-center.json'
 
 describe('the Collection', () => {
-  it('has thirty-six pieces in twelve collections of three, numbered in order', () => {
-    expect(LEVELS).toHaveLength(36)
-    expect(COLLECTIONS).toHaveLength(12)
+  it('has fifty-one pieces in seventeen collections of three, numbered in order', () => {
+    expect(LEVELS).toHaveLength(51)
+    expect(COLLECTIONS).toHaveLength(17)
     LEVELS.forEach((l, i) => expect(l.number).toBe(i + 1))
     for (const c of COLLECTIONS) expect(LEVELS.filter((l) => l.collection === c.id)).toHaveLength(3)
     // Collections run in order: each piece belongs to the collection after or equal to the previous one's.
     const order = COLLECTIONS.map((c) => c.id)
     LEVELS.forEach((l, i) => i && expect(order.indexOf(l.collection)).toBeGreaterThanOrEqual(order.indexOf(LEVELS[i - 1].collection)))
-    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(36)
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(51)
+  })
+
+  it('keeps the first thirty-six pieces where saves expect them', () => {
+    const shipped = ['the-overhang', 'the-ledge', 'both-sides', 'the-chevron', 'quarter-turn', 'louvres', 'ricochet', 'the-ring', 'the-funnel', 'kickback', 'switchback', 'the-corridor', 'nine-pins', 'side-door', 'crowded-room', 'soft-landing', 'the-rough', 'the-green', 'downhill', 'the-bowl', 'the-camber', 'the-keyhole', 'the-keystone', 'long-odds']
+    expect(LEVELS.slice(12, 36).map((l) => l.id)).toEqual(shipped)
+  })
+
+  it('every new mechanic is in play: glass, kickers, curved rails and tunnels', () => {
+    for (const key of ['glass', 'kickers', 'arcs', 'tunnels'] as const) expect(LEVELS.filter((l) => l[key]?.length).length).toBeGreaterThanOrEqual(3)
   })
 
   it('keeps the original twelve pieces where saves expect them', () => {

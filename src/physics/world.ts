@@ -41,7 +41,31 @@ export interface CircleCollider {
   bound: number
 }
 
-export type Collider = BoxCollider | CapsuleCollider | CircleCollider
+/** A curved rail: an arc of radius `r` round (cx, cy), from angle a0 sweeping `span` radians counter-clockwise, with section radius `t`. */
+export interface ArcCollider {
+  kind: 'arc'
+  id: number
+  mat: Material
+  cx: number
+  cy: number
+  r: number
+  a0: number
+  span: number
+  t: number
+  bound: number
+}
+
+export type Collider = BoxCollider | CapsuleCollider | CircleCollider | ArcCollider
+
+/** A tunnel compiled for the solver: mouth, exit and the exit's heading as a unit vector. */
+export interface TunnelLink {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  ux: number
+  uy: number
+}
 
 export interface Rail {
   side: Opening['side']
@@ -54,7 +78,7 @@ export interface Rail {
 
 /** A surface zone (felt or slope): an axis-aligned rectangle the ball's centre can be over. */
 export interface Zone {
-  kind: 'felt' | 'slope'
+  kind: 'felt' | 'slope' | 'glass'
   minx: number
   maxx: number
   miny: number
@@ -69,6 +93,7 @@ export interface World {
   h: number
   zones: Zone[]
   colliders: Collider[]
+  tunnels: TunnelLink[]
   rails: Rail[]
   pocket: { x: number; y: number }
 }
@@ -133,6 +158,15 @@ export function buildWorld(level: LevelDef): World {
   for (const p of level.posts ?? []) {
     colliders.push({ kind: 'circle', id: id++, mat: 'brass', cx: p.x, cy: p.y, r: p.r, bound: p.r })
   }
+  for (const k of level.kickers ?? []) {
+    colliders.push({ kind: 'circle', id: id++, mat: 'rubber', cx: k.x, cy: k.y, r: k.r, bound: k.r })
+  }
+  for (const a of level.arcs ?? []) {
+    const a0 = a.from * DEG
+    let span = (a.to - a.from) * DEG
+    while (span <= 0) span += Math.PI * 2
+    colliders.push({ kind: 'arc', id: id++, mat: 'brass', cx: a.x, cy: a.y, r: a.r, a0, span: Math.min(span, Math.PI * 2), t: BAR_R, bound: a.r + BAR_R })
+  }
   for (const s of level.bars ?? []) {
     const cx = (s.x1 + s.x2) / 2
     const cy = (s.y1 + s.y2) / 2
@@ -153,11 +187,13 @@ export function buildWorld(level: LevelDef): World {
   const zones: Zone[] = []
   const rect = (z: { x: number; y: number; w: number; h: number }) => ({ minx: z.x - z.w / 2, maxx: z.x + z.w / 2, miny: z.y - z.h / 2, maxy: z.y + z.h / 2 })
   for (const f of level.felts ?? []) zones.push({ kind: 'felt', ...rect(f), ax: 0, ay: 0 })
+  for (const g of level.glass ?? []) zones.push({ kind: 'glass', ...rect(g), ax: 0, ay: 0 })
   for (const sl of level.slopes ?? []) {
     const a = sl.dir * DEG
     zones.push({ kind: 'slope', ...rect(sl), ax: Math.cos(a) * SLOPE_ACCEL, ay: Math.sin(a) * SLOPE_ACCEL })
   }
-  return { w: level.size.w, h: level.size.h, zones, colliders, rails: buildRails(level), pocket: { ...level.pocket } }
+  const tunnels: TunnelLink[] = (level.tunnels ?? []).map((t) => ({ x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2, ux: Math.cos(t.dir * DEG), uy: Math.sin(t.dir * DEG) }))
+  return { w: level.size.w, h: level.size.h, zones, colliders, tunnels, rails: buildRails(level), pocket: { ...level.pocket } }
 }
 
 export interface Contact {
@@ -201,6 +237,30 @@ export function contact(c: Collider, x: number, y: number, r = BALL_R): Contact 
     if (depth <= 0) return null
     if (d < 1e-9) return { depth, nx: -ey / Math.sqrt(len2), ny: ex / Math.sqrt(len2) }
     return { depth, nx: dx / d, ny: dy / d }
+  }
+
+  if (c.kind === 'arc') {
+    const d = Math.sqrt(dx0 * dx0 + dy0 * dy0)
+    let a = Math.atan2(dy0, dx0) - c.a0
+    a -= Math.floor(a / (Math.PI * 2)) * Math.PI * 2
+    if (a <= c.span && d > 1e-9) {
+      // Alongside the arc: the nearest point is straight out (or in) along the radius.
+      const off = d - c.r
+      const depth = c.t + r - Math.abs(off)
+      if (depth <= 0) return null
+      const s = off >= 0 ? 1 : -1
+      return { depth, nx: (dx0 / d) * s, ny: (dy0 / d) * s }
+    }
+    // Past an end: the rounded end cap nearer the ball.
+    let best: Contact | null = null
+    for (const e of [c.a0, c.a0 + c.span]) {
+      const ex = x - (c.cx + Math.cos(e) * c.r)
+      const ey = y - (c.cy + Math.sin(e) * c.r)
+      const ed = Math.sqrt(ex * ex + ey * ey)
+      const depth = c.t + r - ed
+      if (depth > 0 && (!best || depth > best.depth)) best = ed < 1e-9 ? { depth, nx: Math.cos(e), ny: Math.sin(e) } : { depth, nx: ex / ed, ny: ey / ed }
+    }
+    return best
   }
 
   // Box: work in its local frame.

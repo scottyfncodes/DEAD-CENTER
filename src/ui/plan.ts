@@ -1,10 +1,10 @@
-import { BAR_R, BALL_R, POCKET_R, RAIL_T } from '../physics/constants'
+import { BAR_R, BALL_R, POCKET_R, RAIL_T, TUNNEL_R } from '../physics/constants'
 import { buildRails } from '../physics/world'
 import type { LevelDef } from '../levels/types'
 
 /**
  * A small top-down plan of a piece, drawn like an architect's sheet: walnut
- * board, ivory blocks, brass posts and the pocket. Used on the Collection.
+ * board, ivory blocks, brass posts, glass, rubber, tunnels and the pocket. Used on the Collection.
  */
 export function planSVG(level: LevelDef): string {
   const { w, h } = level.size
@@ -41,6 +41,9 @@ export function planSVG(level: LevelDef): string {
       }
     }
   }
+  for (const g of level.glass ?? []) {
+    parts.push(`<rect x="${X(g.x - g.w / 2)}" y="${Y(g.y + g.h / 2)}" width="${g.w}" height="${g.h}" rx="0.12" fill="#4b7b88" stroke="#a9d2d9" stroke-width="0.1"/>`)
+  }
   for (const r of buildRails(level)) {
     parts.push(`<rect x="${X(r.cx - r.hx)}" y="${Y(r.cy + r.hy)}" width="${r.hx * 2}" height="${r.hy * 2}" rx="0.3" fill="#5f402b"/>`)
   }
@@ -51,6 +54,32 @@ export function planSVG(level: LevelDef): string {
   }
   for (const s of level.bars ?? []) {
     parts.push(`<line x1="${X(s.x1)}" y1="${Y(s.y1)}" x2="${X(s.x2)}" y2="${Y(s.y2)}" stroke="#c7a466" stroke-width="${BAR_R * 2}" stroke-linecap="round"/>`)
+  }
+  for (const a of level.arcs ?? []) {
+    let span = a.to - a.from
+    while (span <= 0) span += 360
+    const p0 = [a.x + Math.cos((a.from * Math.PI) / 180) * a.r, a.y + Math.sin((a.from * Math.PI) / 180) * a.r]
+    const p1 = [a.x + Math.cos((a.to * Math.PI) / 180) * a.r, a.y + Math.sin((a.to * Math.PI) / 180) * a.r]
+    // Board angles run counter-clockwise, as they look on the sheet too: SVG's sweep flag 0.
+    parts.push(`<path d="M${X(p0[0])} ${Y(p0[1])} A${a.r} ${a.r} 0 ${span > 180 ? 1 : 0} 0 ${X(p1[0])} ${Y(p1[1])}" fill="none" stroke="#c7a466" stroke-width="${BAR_R * 2}" stroke-linecap="round"/>`)
+  }
+  for (const k of level.kickers ?? []) {
+    parts.push(`<circle cx="${X(k.x)}" cy="${Y(k.y)}" r="${k.r - 0.17}" fill="none" stroke="#c8402f" stroke-width="0.34"/>`)
+    parts.push(`<circle cx="${X(k.x)}" cy="${Y(k.y)}" r="${k.r - 0.36}" fill="#c7a466"/>`)
+  }
+  const enamel = ['#2a8c92', '#a0466f', '#4a72b8']
+  for (const [i, t] of (level.tunnels ?? []).entries()) {
+    const c = enamel[i % enamel.length]
+    // The run underneath, dotted, from the mouth to the hood.
+    parts.push(`<line x1="${X(t.x1)}" y1="${Y(t.y1)}" x2="${X(t.x2)}" y2="${Y(t.y2)}" stroke="${c}" stroke-width="0.16" stroke-dasharray="0.05 0.45" stroke-linecap="round" opacity="0.85"/>`)
+    parts.push(`<circle cx="${X(t.x1)}" cy="${Y(t.y1)}" r="${TUNNEL_R}" fill="#1b130e" stroke="${c}" stroke-width="0.18"/>`)
+    // The hood: a half-round open toward the heading.
+    const a = (t.dir * Math.PI) / 180
+    const hr = BALL_R + 0.2
+    const bx = [Math.cos(a + Math.PI / 2) * hr, Math.sin(a + Math.PI / 2) * hr]
+    const s0 = [t.x2 + bx[0], t.y2 + bx[1]]
+    const s1 = [t.x2 - bx[0], t.y2 - bx[1]]
+    parts.push(`<path d="M${X(s0[0])} ${Y(s0[1])} A${hr} ${hr} 0 0 0 ${X(s1[0])} ${Y(s1[1])}" fill="#c7a466" stroke="${c}" stroke-width="0.14"/>`)
   }
   for (const p of level.posts ?? []) {
     parts.push(`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r}" fill="#c7a466" stroke="#8c6d38" stroke-width="0.1"/>`)
