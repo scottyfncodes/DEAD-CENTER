@@ -4,31 +4,34 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>DEAD CENTER</title>
-    <meta name="description" content="A collection of impossible little shots. One ball. One shot. One target. A precision puzzle game from HaveAnApp." />
-    <meta name="theme-color" content="#EAE3D5" />
+    <meta name="description" content="Thirty-six impossible little shots in a model shop after closing. One ball, one shot, one desk lamp, and a night watchman who has opinions. A precision puzzle from HaveAnApp." />
+    <meta name="theme-color" content="#0e1f33" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Dead Center" />
     <meta property="og:title" content="DEAD CENTER" />
-    <meta property="og:description" content="A collection of impossible little shots. One ball. One shot. One target." />
+    <meta property="og:description" content="Thirty-six impossible little shots in a model shop after closing. One ball, one shot, one desk lamp." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image" content="/og-after-hours.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/icons/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <!-- HaveAnApp Pulse: anonymous, cookieless usage counts. -->
     <script defer src="https://haveanapp-pulse-collect.vercel.app/p.js" data-app="dead-center" data-returning="on"></script>
     <script>window.pulse=window.pulse||function(){(pulse.q=pulse.q||[]).push(arguments)}</script>
   </head>
   <body>
-    <div id="app" class="app" data-state="loading">
+    <main id="app" class="app" data-state="loading">
       <canvas id="stage" class="stage" aria-label="The board. Pull back from anywhere and let go to shoot." role="img"></canvas>
 
       <header class="top">
         <div class="wordmark" aria-label="Dead Center">
-          <span class="wordmark__dot" aria-hidden="true"></span>
+          <svg class="wordmark__lamp" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 7H4z"/><ellipse cx="12" cy="11" rx="8" ry="1.6" class="bulb"/><path d="M8.5 12.6 5 21h14l-3.5-8.4z" class="cone"/></svg>
           <span>DEAD CENTER</span>
         </div>
         <nav class="tools" aria-label="Game controls">
@@ -53,8 +56,8 @@
       <div class="arena" id="arena" aria-hidden="true"></div>
 
       <footer class="bottom">
+        <p class="voice" id="voice" aria-live="polite"><span class="voice__who" id="voice-who">The watchman</span><span class="voice__line" id="voice-line"></span></p>
         <p class="attempts" id="attempts" aria-live="polite">Attempt 1</p>
-        <p class="voice" id="voice" aria-live="polite"></p>
         <button class="text-btn" id="btn-retry" type="button" title="Reset the ball (R)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M5.5 12a6.5 6.5 0 1 0 2-4.7"/><path d="M4.2 4.6v4.6h4.6z"/></svg>
           <span>Reset</span>
@@ -67,6 +70,7 @@
           <span id="result-count">1</span>
         </div>
         <div class="result__text">
+          <p class="result__who">The watchman</p>
           <p class="result__line" id="result-line">There it is.</p>
           <p class="result__meta" id="result-meta">No. 01 · The Straightaway</p>
           <p class="result__detail" id="result-detail">Sunk on the first attempt</p>
@@ -79,6 +83,24 @@
           </button>
           <button class="btn" id="btn-next" type="button">Next piece <span aria-hidden="true">→</span></button>
         </div>
+      </section>
+
+      <div class="bonk" id="bonk" aria-hidden="true">
+        <svg viewBox="0 0 160 120"><path class="bonk__burst" d="M80 6 92 34 122 18 112 48 152 50 118 66 140 96 104 86 96 114 80 90 64 114 56 86 20 96 42 66 8 50 48 48 38 18 68 34Z"/><text x="80" y="70" text-anchor="middle">BONK</text></svg>
+      </div>
+
+      <section class="title" id="title" aria-labelledby="title-name" hidden>
+        <div class="title__lamp" aria-hidden="true"><svg viewBox="0 0 120 80"><path class="arm" d="M118 -4 96 22 74 12"/><path class="shade" d="M44 2h56l12 26H32z"/><ellipse class="bulb" cx="72" cy="28" rx="40" ry="6"/></svg></div>
+        <header class="title__head">
+          <h1 class="title__name" id="title-name">Dead Center</h1>
+          <p class="title__kick">After hours at the model shop<br /><span id="title-count">36 pieces</span> · one shot each</p>
+        </header>
+        <nav class="title__menu" aria-label="Start">
+          <button class="title__play" id="btn-play" type="button"><span><b>Play</b><small id="title-next">Next up · No. 01 The Straightaway</small></span><i aria-hidden="true">→</i></button>
+          <button class="title__row" id="btn-title-bench" type="button">Workbench <span id="title-bench">Tonight’s board</span></button>
+          <button class="title__row" id="btn-title-collection" type="button">Collection <span id="title-progress">0 of 36 solved</span></button>
+          <a class="title__credit" href="https://haveanapp.com/?utm_source=dead-center&amp;utm_medium=game&amp;utm_campaign=credit" target="_blank" rel="noopener">by HaveAnApp</a>
+        </nav>
       </section>
 
       <section class="shared" id="shared" hidden role="dialog" aria-labelledby="shared-line">
@@ -103,7 +125,9 @@
           </header>
           <div id="collection-list"></div>
           <footer class="collection__foot">
+            <img class="collection__logo" src="/brand/logo.svg" alt="DEAD CENTER" width="160" height="50" loading="lazy" />
             <p class="tagline">A collection of impossible little shots.</p>
+            <p class="paints" id="paints" aria-label="The shop's house colours" hidden></p>
             <a class="credit" href="https://haveanapp.com/?utm_source=dead-center&amp;utm_medium=game&amp;utm_campaign=credit" target="_blank" rel="noopener">Made by HaveAnApp</a>
           </footer>
         </div>
@@ -111,7 +135,7 @@
 
       <noscript><p class="noscript">DEAD CENTER needs JavaScript and WebGL.</p></noscript>
       <p class="fallback" id="fallback" hidden>This device could not start the 3D board. DEAD CENTER needs WebGL, which may be turned off in this browser.</p>
-    </div>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

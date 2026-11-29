@@ -249,6 +249,77 @@ export class Sound {
     this.burst(ctx, at, 'lowpass', 400, 0.06, 0.15)
   }
 
+  /** The desk lamp's pull-chain switch: a small metal click, then the filament's faint hum swelling in. */
+  lampClick() {
+    const ctx = this.ready()
+    if (!ctx || !this.master) return
+    const at = ctx.currentTime
+    this.burst(ctx, at, 'highpass', 3200, 0.012, 0.5)
+    this.partial(ctx, at, 2400, 0.012, 0.09, this.master)
+    this.burst(ctx, at + 0.05, 'highpass', 2600, 0.01, 0.3)
+    this.partial(ctx, at + 0.05, 1700, 0.01, 0.06, this.master)
+    // A faint warm hum as the bulb comes up.
+    this.partial(ctx, at + 0.08, 100, 0.22, 0.03, this.master)
+    this.vibrate(10)
+  }
+
+  /** BONK: a hollow wood block, pitched down, with a little wobble. Kept for the really bad ones. */
+  bonk() {
+    const ctx = this.ready()
+    if (!ctx || !this.master) return
+    const at = ctx.currentTime
+    this.partial(ctx, at, 520, 0.09, 0.28, this.master, -0.35)
+    this.partial(ctx, at, 1190, 0.05, 0.12, this.master, -0.3)
+    this.partial(ctx, at + 0.09, 360, 0.08, 0.14, this.master, -0.25)
+    this.burst(ctx, at, 'bandpass', 900, 0.03, 0.25, 2)
+    this.vibrate(24)
+  }
+
+  /** The cat, asked to be impressed: a short, sleepy chirrup. */
+  mrrp() {
+    const ctx = this.ready()
+    if (!ctx || !this.master) return
+    const at = ctx.currentTime + 0.35
+    const o = ctx.createOscillator()
+    const f = ctx.createBiquadFilter()
+    const g = ctx.createGain()
+    o.type = 'sawtooth'
+    o.frequency.setValueAtTime(520, at)
+    o.frequency.linearRampToValueAtTime(760, at + 0.08)
+    o.frequency.linearRampToValueAtTime(610, at + 0.2)
+    f.type = 'bandpass'
+    f.frequency.value = 1100
+    f.Q.value = 3
+    g.gain.setValueAtTime(0, at)
+    g.gain.linearRampToValueAtTime(0.035, at + 0.03)
+    g.gain.setValueAtTime(0.035, at + 0.14)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.26)
+    o.connect(f).connect(g).connect(this.master)
+    o.start(at)
+    o.stop(at + 0.3)
+  }
+
+  private clockTimer = 0
+  private clockTock = false
+
+  /** The shop's wall clock, ticking quietly somewhere behind you while the lamp is on. */
+  clock(on: boolean) {
+    if (!on) {
+      if (this.clockTimer) window.clearInterval(this.clockTimer)
+      this.clockTimer = 0
+      return
+    }
+    if (this.clockTimer) return
+    this.clockTimer = window.setInterval(() => {
+      const ctx = this.ready()
+      if (!ctx || !this.master || document.hidden) return
+      const at = ctx.currentTime
+      this.clockTock = !this.clockTock
+      this.partial(ctx, at, this.clockTock ? 2900 : 3300, 0.008, 0.012, this.master)
+      this.burst(ctx, at, 'highpass', 4000, 0.006, 0.02)
+    }, 1000)
+  }
+
   /** UI tick for buttons. */
   tick() {
     const ctx = this.ready()

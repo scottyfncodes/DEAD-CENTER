@@ -10,7 +10,7 @@ import { WorkshopRenderer, type Rect } from '../render/scene'
 import { planSVG } from '../ui/plan'
 import { AimTracker, maxPullFor, wrapDeg } from './aim'
 import * as save from './save'
-import * as voice from './voice'
+import { WatchmanVoice } from './voice'
 import { parseShot } from './share'
 
 type Phase = 'ready' | 'aiming' | 'rolling' | 'dropping' | 'falling' | 'settled' | 'resetting' | 'sunk'
@@ -19,6 +19,12 @@ const CUP_DROP = 1.12
 const RESET_OUT = 0.14
 const RESET_IN = 0.2
 const SETTLE_WAIT = 1.15
+/** Seconds the result card waits after the drop, so the room's reaction is seen first. */
+const CARD_HOLD = 0.8
+/** The desk lamp on the title: low enough to read as off, enough to see the diorama. */
+const TITLE_GLOW = 0.2
+/** How long the BONK burst stays up (seconds of game time). */
+const BONK_TIME = 1.3
 /** The Collection first shipped with twelve pieces, then thirty; a save with no record of what it knew is dated by its progress. */
 const FIRST_RELEASE = 12
 const SECOND_RELEASE = 30
@@ -61,6 +67,11 @@ export class Game {
   /** How many pieces this player knew at the start of this visit (for the New tags). */
   private knownAtStart = 0
   private lastSink: { shot: Shot; attempts: number; ace: boolean; deadCenter: boolean } | null = null
+  private voice = new WatchmanVoice()
+  /** Lights-on: seconds since PLAY on the title (-1 when not running), and what to do once the lamp is up. */
+  private lampT = -1
+  private afterLights: (() => void) | null = null
+  private bonkTimer = 0
   private els = {
     app: $('app'),
     stage: $<HTMLCanvasElement>('stage'),
@@ -70,6 +81,17 @@ export class Game {
     pieceName: $('piece-name'),
     attempts: $('attempts'),
     voice: $('voice'),
+    voiceLine: $('voice-line'),
+    voiceWho: $('voice-who'),
+    bonk: $('bonk'),
+    title: $('title'),
+    play: $<HTMLButtonElement>('btn-play'),
+    titleNext: $('title-next'),
+    titleBench: $('title-bench'),
+    titleProgress: $('title-progress'),
+    titleCount: $('title-count'),
+    titleBenchBtn: $<HTMLButtonElement>('btn-title-bench'),
+    titleCollectionBtn: $<HTMLButtonElement>('btn-title-collection'),
     hint: $('hint'),
     retry: $<HTMLButtonElement>('btn-retry'),
     ghostBtn: $<HTMLButtonElement>('btn-ghost'),
@@ -99,6 +121,7 @@ export class Game {
     this.storage = storage
     this.data = save.load(storage)
     this.sound.enabled = this.data.settings.sound
+    this.r.setStill(this.reducedMotion.matches)
     this.bindUI()
     this.bindInput()
     this.syncToggles()
@@ -136,13 +159,62 @@ export class Game {
       this.load(pick)
       this.offerShared()
     }
-    if (first) {
-      this.say(voice.onStart(true), 3)
-      this.els.hint.hidden = false
-      this.demoT = 0
-    } else if (grew) this.say(voice.onNewPieces(LEVELS.length - known), 3.6)
     this.persist()
+    // The shop is dark until you switch the lamp on: every visit opens on the title, unless a link
+    // asked for a particular board (or a test run did).
+    const linked = params.has('piece') || params.has('workbench') || params.has('shot')
+    const showTitle = !linked && (!params.has('test') || params.has('title'))
+    const greet = () => {
+      if (grew) this.say(this.voice.newPieces(LEVELS.length - known), 3.6)
+      else this.say(this.voice.hello(first), 3.2)
+      if (first) {
+        this.els.hint.hidden = false
+        this.demoT = 0
+      }
+    }
+    if (showTitle) {
+      this.openTitle()
+      this.afterLights = greet
+    } else {
+      this.r.setLamp(1)
+      this.sound.clock(true)
+      if (first || grew) greet()
+      this.els.app.dataset.state = 'ready'
+    }
+  }
+
+  /** The title: the shop after closing, lamp off, the watchman's torch the only light. */
+  private openTitle() {
+    // The shop is closed: just the lamp's pilot glow, and the watchman's torch.
+    this.r.setLamp(TITLE_GLOW)
+    const solved = LEVELS.filter((l) => save.isSolved(this.data, l.id)).length
+    this.els.titleCount.textContent = `${LEVELS.length} pieces`
+    this.els.titleNext.textContent = `Next up · No. ${String(this.level.number).padStart(2, '0')} ${this.level.name}`
+    this.els.titleProgress.textContent = `${solved} of ${LEVELS.length} solved`
+    const today = save.localDate()
+    const rec = this.data.daily[today]
+    this.els.titleBench.textContent = rec?.solved ? `No. ${workbench.dayNumber(today)} · sunk in ${rec.firstAttempts}` : `Tonight’s board · No. ${workbench.dayNumber(today)}`
+    this.els.title.hidden = false
+    this.els.app.dataset.state = 'title'
+    this.els.title.classList.remove('is-leaving')
+    requestAnimationFrame(() => requestAnimationFrame(() => this.els.title.setAttribute('data-ready', '')))
+  }
+
+  /** PLAY (or a title row): click the lamp on, then do what was asked. */
+  private lightsOn(then?: () => void) {
+    if (this.lampT >= 0 || this.els.title.hidden) return
+    this.sound.unlock()
+    this.sound.lampClick()
+    const greet = this.afterLights
+    this.afterLights = () => {
+      greet?.()
+      then?.()
+    }
+    this.els.title.classList.add('is-leaving')
     this.els.app.dataset.state = 'ready'
+    this.lampT = 0
+    this.r.glideTo(this.fitRect(false), this.reducedMotion.matches ? 0 : 0.9)
+    if (this.reducedMotion.matches) this.lampT = 0.9
   }
 
   /** Open the Workbench board for a date (today by default). Boards load on first use. */
@@ -154,7 +226,7 @@ export class Game {
       this.offerShared()
     } catch (err) {
       console.warn('Workbench unavailable', err)
-      this.say('The Workbench is not available right now.', 3)
+      this.say('The Workbench is not available right now.', 3, false)
     }
   }
 
@@ -178,6 +250,7 @@ export class Game {
 
   load(level: LevelDef, opts: { date?: string } = {}) {
     this.level = level
+    this.voice.reset()
     this.daily = opts.date ? { date: opts.date } : null
     this.replaying = false
     this.els.sharedCard.hidden = true
@@ -269,15 +342,24 @@ export class Game {
       this.dropFrom = { ...shot.end }
       this.sound.sink()
       if (!this.reducedMotion.matches) this.r.burst(this.level.pocket.x, this.level.pocket.y)
+      if (!this.replaying) {
+        // The room reacts the moment it drops; the card follows.
+        const dc = (shot.entryOffset ?? 9) <= DEAD_CENTER_OFFSET
+        this.r.react(dc ? 'dead-center' : 'sink')
+        if (dc || (this.data.pieces[this.level.id]?.runAttempts ?? 0) === 1) this.sound.mrrp()
+      }
       this.rimGlow = 1
       this.setPhase('dropping')
       return
     }
     // A miss: keep its trace as the ghost, and leave the ball where it stopped for a moment.
-    this.ghost = { frames: shot.frames, end: shot.outcome === 'rest' ? shot.end : null }
+    this.ghost = { frames: shot.frames, end: this.ghostEndFor(shot) }
     this.r.setGhost(this.ghost.frames, this.ghost.end)
     const attempt = this.data.pieces[this.level.id]?.runAttempts ?? 1
-    this.say(voice.onMiss(shot, attempt, this.shotParams.power))
+    const read = this.voice.miss(shot, this.replaying ? 0 : attempt, this.shotParams.power)
+    this.say(read.text, 3)
+    if (read.react) this.r.react(read.react)
+    if (read.bonk && read.at) this.showBonk(read.at)
     if (shot.outcome === 'fell') {
       this.sound.fall()
       this.setPhase('falling')
@@ -307,7 +389,16 @@ export class Game {
     this.ghost = null
     this.r.setGhost(null)
     const p = this.data.pieces[this.level.id]
-    this.els.resultLine.textContent = voice.onSink(res.attempts, res.firstTime, res.newBest)
+    const shot = this.shot!
+    this.els.resultLine.textContent = this.voice.sink({
+      attempts: res.attempts,
+      firstTime: res.firstTime,
+      newBest: res.newBest,
+      deadCenter,
+      contacts: shot.contacts,
+      rims: shot.events.filter((e) => e.kind === 'rim').length,
+      threaded: (this.level.posts?.length ?? 0) >= 2 && shot.contacts === 0,
+    })
     this.els.resultMeta.textContent = this.daily ? `${this.level.name} · ${workbench.dayLabel(this.daily.date)}` : `No. ${String(this.level.number).padStart(2, '0')} · ${this.level.name}`
     // Mastery marks for this sink; a mark earned for the first time is called out.
     const marks: string[] = []
@@ -395,7 +486,8 @@ export class Game {
         this.r.rollBall(x - this.pos.x, y - this.pos.y)
         this.pos = { x, y }
         this.r.setBall(x, y, drop)
-        if (t > 0.62) this.complete()
+        // The drop plays in full view (lamp swell, the watchman's hop, the cat's ear) before the card rises.
+        if (t > (this.reducedMotion.matches ? 0.62 : 0.62 + CARD_HOLD)) this.complete()
         break
       }
       case 'falling': {
@@ -441,11 +533,61 @@ export class Game {
       const g = this.rimGlow
       this.r.setRimGlow(Math.sin(g * Math.PI) * (this.reducedMotion.matches ? 0.5 : 1))
     }
+    if (this.lampT >= 0) {
+      // The lamp catches: a flicker, a dip, then up to full.
+      this.lampT += dt
+      const t = this.lampT
+      const v = t < 0.06 ? 0.75 : t < 0.14 ? TITLE_GLOW * 0.5 : t < 0.2 ? 0.6 : t < 0.26 ? 0.3 : Math.min(1, 0.3 + (t - 0.26) * 1.6)
+      this.r.setLamp(v)
+      if (t > 0.08 && t - dt <= 0.08) this.r.react('lights')
+      if (t >= 0.7) {
+        this.lampT = -1
+        this.r.setLamp(1)
+        this.els.title.hidden = true
+        this.els.title.classList.remove('is-leaving')
+        this.sound.clock(true)
+        const next = this.afterLights
+        this.afterLights = null
+        next?.()
+      }
+    }
+    if (this.bonkTimer > 0) {
+      // Driven by the game clock (frame-capped), so a slow frame never skips the pop.
+      this.bonkTimer = Math.max(0, this.bonkTimer - Math.min(dt, 1 / 30))
+      const u = 1 - this.bonkTimer / BONK_TIME
+      const svg = this.els.bonk.firstElementChild as SVGElement
+      let scale = 1
+      let rot = -6
+      let op = 1
+      if (u < 0.12) {
+        const k = u / 0.12
+        scale = 0.3 + 0.85 * k
+        rot = -14 + 10 * k
+        op = k
+      } else if (u < 0.22) scale = 1.15 - 0.19 * ((u - 0.12) / 0.1)
+      else if (u < 0.3) scale = 0.96 + 0.04 * ((u - 0.22) / 0.08)
+      else if (u > 0.82) op = 1 - (u - 0.82) / 0.18
+      if (this.reducedMotion.matches) {
+        scale = 1
+        rot = -6
+      }
+      svg.style.transform = `scale(${scale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`
+      svg.style.opacity = op.toFixed(3)
+      if (this.bonkTimer <= 0) this.els.bonk.classList.remove('is-on')
+    }
     if (this.voiceTimer > 0) {
       this.voiceTimer -= dt
       if (this.voiceTimer <= 0) this.els.voice.classList.remove('is-on')
     }
     this.r.render()
+  }
+
+  /** Where the last miss finished: where it stopped, or the point on the edge it went over (kept just inside the rail line). */
+  private ghostEndFor(shot: ShotResult): { x: number; y: number } | null {
+    if (shot.outcome === 'rest') return shot.end
+    if (shot.outcome !== 'fell') return null
+    const { w, h } = this.level.size
+    return { x: Math.max(0.2, Math.min(w - 0.2, shot.end.x)), y: Math.max(0.2, Math.min(h - 0.2, shot.end.y)) }
   }
 
   private moveBall(x: number, y: number, extraDrop = 0, scale = 1) {
@@ -476,7 +618,7 @@ export class Game {
 
   private bindInput() {
     const stage = this.els.app
-    const blocked = (e: Event) => (e.target as HTMLElement).closest('button, a, .result, .collection, .shared')
+    const blocked = (e: Event) => (e.target as HTMLElement).closest('button, a, .result, .collection, .shared, .title')
     stage.addEventListener('pointerdown', (e) => {
       // A second finger while aiming means a pinch or a fumble, never a shot: drop the aim.
       if (this.pointerId !== null && e.pointerId !== this.pointerId) return this.cancelAim()
@@ -532,6 +674,13 @@ export class Game {
 
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (!this.els.title.hidden) {
+        if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).tagName !== 'BUTTON' && (e.target as HTMLElement).tagName !== 'A') {
+          e.preventDefault()
+          this.lightsOn()
+        }
+        return
+      }
       if (!this.els.collection.hidden) {
         if (e.key === 'Escape') this.closeCollection()
         return
@@ -581,7 +730,7 @@ export class Game {
       // The outcome is already decided; skipping ahead keeps it as this attempt's ghost.
       const shot = this.shot!
       if (shot.outcome !== 'sunk') {
-        this.ghost = { frames: shot.frames, end: shot.outcome === 'rest' ? shot.end : null }
+        this.ghost = { frames: shot.frames, end: this.ghostEndFor(shot) }
         this.r.setGhost(this.ghost.frames, this.ghost.end)
         this.resetBall()
       }
@@ -593,6 +742,9 @@ export class Game {
   // ————— UI —————
 
   private bindUI() {
+    this.els.play.addEventListener('click', () => this.lightsOn())
+    this.els.titleBenchBtn.addEventListener('click', () => this.lightsOn(() => void this.openWorkbench()))
+    this.els.titleCollectionBtn.addEventListener('click', () => this.lightsOn(() => this.openCollection()))
     this.els.retry.addEventListener('click', () => this.retry())
     this.els.ghostBtn.addEventListener('click', () => this.toggleGhost())
     this.els.soundBtn.addEventListener('click', () => this.toggleSound())
@@ -626,6 +778,7 @@ export class Game {
   private toggleSound() {
     this.data.settings.sound = !this.data.settings.sound
     this.sound.setEnabled(this.data.settings.sound)
+    this.sound.clock(this.data.settings.sound && this.els.title.hidden)
     this.persist()
     this.syncToggles()
     this.sound.tick()
@@ -664,9 +817,9 @@ export class Game {
         return
       }
       await navigator.clipboard.writeText(`${text} ${url.href}`)
-      this.say('Link copied.', 2.4)
+      this.say('Link copied.', 2.4, false)
     } catch (err) {
-      if ((err as DOMException)?.name !== 'AbortError') this.say('Could not share from this browser.', 2.6)
+      if ((err as DOMException)?.name !== 'AbortError') this.say('Could not share from this browser.', 2.6, false)
     }
   }
 
@@ -703,6 +856,7 @@ export class Game {
       html.push('</div></section>')
     }
     this.els.collectionList.innerHTML = html.join('')
+    void this.showPaints()
     this.els.collection.hidden = false
     this.els.collection.scrollTop = 0
     const current = this.els.collectionList.querySelector<HTMLElement>('.is-current')
@@ -711,6 +865,25 @@ export class Game {
   }
 
   /** Today's Workbench at the top of the Collection: its number, the date, today's result and the streak. */
+  /** The house colours, read from the brand palette once and shown at the foot of the ledger. Purely decorative. */
+  private async showPaints() {
+    const el = document.getElementById('paints')
+    if (!el || el.childElementCount) return
+    try {
+      const res = await fetch('/brand/palette.json')
+      if (!res.ok) return
+      const palette = (await res.json()) as Record<string, string>
+      const names: Record<string, string> = { background: 'Night', surface: 'Plinth', primary: 'Lamp', accent: 'Bonk', text: 'Chalk' }
+      el.innerHTML = Object.entries(palette)
+        .filter(([k, v]) => names[k] && /^#[0-9a-f]{6}$/i.test(v))
+        .map(([k, v]) => `<span><i style="background:${v}"></i>${names[k]}</span>`)
+        .join('')
+      el.hidden = el.childElementCount === 0
+    } catch {
+      /* a nicety: the ledger is complete without it */
+    }
+  }
+
   private workbenchCard(): string {
     const today = save.localDate()
     const n = workbench.dayNumber(today)
@@ -728,15 +901,33 @@ export class Game {
     if (focus) this.els.collectionBtn.focus({ preventScroll: true })
   }
 
-  private say(text: string | null, seconds = 2.4) {
+  /** A line in the caption under the board: the watchman's, unless it is the game itself talking. */
+  private say(text: string | null, seconds = 2.4, watchman = true) {
     if (!text) {
       this.els.voice.classList.remove('is-on')
       this.voiceTimer = 0
       return
     }
-    this.els.voice.textContent = text
+    this.els.voiceLine.textContent = text
+    this.els.voiceWho.hidden = !watchman
     this.els.voice.classList.add('is-on')
     this.voiceTimer = seconds
+  }
+
+  /** BONK, drawn where it went wrong. Rare by design (see WatchmanVoice). */
+  private showBonk(at: { x: number; y: number }) {
+    const p = this.r.boardToScreen(at.x, at.y)
+    const el = this.els.bonk
+    const w = el.offsetWidth || 120
+    const h = el.offsetHeight || 90
+    const x = Math.max(8, Math.min(window.innerWidth - w - 8, p.x - w / 2))
+    const y = Math.max(8, Math.min(window.innerHeight - h - 8, p.y - h / 2))
+    el.style.transform = `translate(${x}px, ${y}px)`
+    el.classList.remove('is-on')
+    void el.offsetWidth
+    el.classList.add('is-on')
+    this.bonkTimer = BONK_TIME
+    this.sound.bonk()
   }
 
   private hideHint() {
@@ -759,11 +950,27 @@ export class Game {
   /** Re-measure the layout and frame the board inside the arena. */
   onResize() {
     const rect = this.els.stage.getBoundingClientRect()
+    const dpr = this.lowRes ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+    this.r.resize(rect.width, rect.height, this.fitRect(), dpr)
+  }
+
+  /** Where the board should sit: in the arena while playing; in the open space of the title before the lamp is on. */
+  private fitRect(forTitle = !this.els.title.hidden && this.lampT < 0): Rect {
+    const rect = this.els.stage.getBoundingClientRect()
+    if (forTitle) {
+      const head = document.querySelector('.title__kick')!.getBoundingClientRect()
+      const menu = document.querySelector('.title__menu')!.getBoundingClientRect()
+      const wide = window.innerWidth >= 900 && window.innerWidth > window.innerHeight
+      if (wide) return { x: rect.width * 0.46, y: rect.height * 0.12, w: rect.width * 0.48, h: rect.height * 0.8 }
+      const landscape = window.innerWidth > window.innerHeight
+      if (landscape) return { x: rect.width * 0.5, y: 12, w: rect.width * 0.48, h: rect.height - 24 }
+      const top = head.bottom + 10
+      const bottom = menu.top - 6
+      return { x: 24, y: top, w: Math.max(40, rect.width - 48), h: Math.max(40, bottom - top) }
+    }
     const a = this.els.arena.getBoundingClientRect()
     const pad = 6
-    const fit: Rect = { x: a.left - rect.left + pad, y: a.top - rect.top + pad, w: Math.max(40, a.width - pad * 2), h: Math.max(40, a.height - pad * 2) }
-    const dpr = this.lowRes ? 1 : Math.min(window.devicePixelRatio || 1, 2)
-    this.r.resize(rect.width, rect.height, fit, dpr)
+    return { x: a.left - rect.left + pad, y: a.top - rect.top + pad, w: Math.max(40, a.width - pad * 2), h: Math.max(40, a.height - pad * 2) }
   }
 
   // ————— Test hooks (only with ?test) —————
@@ -798,6 +1005,10 @@ export class Game {
       },
       launch: (shot: Shot) => this.launch(shot),
       speed: (k: number) => (this.timeScale = Math.max(0.1, Math.min(20, k))),
+      lamp: () => this.r.lampLevel,
+      shotTime: () => (this.phase === 'rolling' ? this.phaseT : 0),
+      title: () => !this.els.title.hidden,
+      play: () => this.lightsOn(),
       radius: BALL_R,
     }
   }

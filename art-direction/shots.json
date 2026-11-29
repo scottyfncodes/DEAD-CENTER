@@ -1,0 +1,160 @@
+{
+ "version": 1,
+ "product": "game",
+ "viewports": [
+  "phone",
+  "desktop"
+ ],
+ "shots": [
+  {
+   "id": "title",
+   "name": "Title, fully loaded",
+   "kind": "title",
+   "steps": [
+    {
+     "goto": "/?test&title"
+    }
+   ],
+   "wait_for": {
+    "selector": "#title[data-ready]",
+    "timeout_ms": 30000
+   }
+  },
+  {
+   "id": "lights-on",
+   "name": "Lights on: PLAY turns the lamp on",
+   "kind": "moment",
+   "moment": "lights-on",
+   "steps": [
+    {
+     "goto": "/?test&title",
+     "settle_ms": 3000
+    },
+    {
+     "eval": "document.getElementById('btn-play').click()"
+    }
+   ],
+   "sequence": {
+    "after_ms": 900
+   },
+   "wait_for": {
+    "js": "window.__deadCenter && window.__deadCenter.lamp() > 0.9",
+    "timeout_ms": 30000
+   }
+  },
+  {
+   "id": "mid-play",
+   "name": "Mid-play: a bank shot in flight on The Elbow",
+   "kind": "play",
+   "steps": [
+    {
+     "goto": "/?test&piece=the-elbow"
+    },
+    {
+     "eval": "window.__deadCenter.speed(1); window.__deadCenter.launch({angle: 60, power: 0.62})"
+    }
+   ],
+   "wait_for": {
+    "js": "window.__deadCenter.phase() === 'rolling' && window.__deadCenter.shotTime() > 0.35",
+    "timeout_ms": 30000
+   }
+  },
+  {
+   "id": "the-drop",
+   "name": "The drop: a sink and the watchman's line",
+   "kind": "moment",
+   "moment": "the-drop",
+   "steps": [
+    {
+     "goto": "/?test&piece=the-elbow"
+    },
+    {
+     "eval": "window.__deadCenter.speed(3); window.__deadCenter.launch(window.__deadCenter.solution())"
+    }
+   ],
+   "sequence": {
+    "before": {
+     "js": "window.__deadCenter.phase() === 'dropping'"
+    },
+    "after_ms": 900
+   },
+   "wait_for": {
+    "selector": "#result:not([hidden])",
+    "timeout_ms": 30000
+   }
+  },
+  {
+   "id": "bonk",
+   "name": "BONK: a particularly bad shot",
+   "kind": "moment",
+   "moment": "bonk",
+   "steps": [
+    {
+     "goto": "/?test&piece=the-ledge"
+    },
+    {
+     "eval": "window.__deadCenter.speed(1.5); window.__deadCenter.launch({angle: 55, power: 1})"
+    }
+   ],
+   "sequence": {
+    "after_ms": 700
+   },
+   "wait_for": {
+    "selector": "#bonk.is-on",
+    "timeout_ms": 30000
+   }
+  },
+  {
+   "id": "fail",
+   "name": "Fail: the ball goes off an open edge",
+   "kind": "fail",
+   "steps": [
+    {
+     "goto": "/?test&piece=a-little-further"
+    },
+    {
+     "eval": "window.__deadCenter.speed(2); window.__deadCenter.launch({angle: 88, power: 0.7})"
+    }
+   ],
+   "wait_for": {
+    "js": "window.__deadCenter.phase() === 'falling'",
+    "timeout_ms": 30000
+   }
+  },
+  {
+   "id": "results",
+   "name": "Results card",
+   "kind": "results",
+   "steps": [
+    {
+     "goto": "/?test&piece=straightaway"
+    },
+    {
+     "eval": "window.__deadCenter.speed(4); window.__deadCenter.launch(window.__deadCenter.solution())"
+    }
+   ],
+   "wait_for": {
+    "js": "!document.getElementById('result').hidden && window.__deadCenter.phase() === 'sunk'",
+    "timeout_ms": 30000
+   }
+  },
+  {
+   "id": "collection",
+   "name": "The Collection",
+   "kind": "screen",
+   "steps": [
+    {
+     "goto": "/?test&piece=the-elbow",
+     "settle_ms": 2000
+    },
+    {
+     "eval": "document.getElementById('btn-collection').click()"
+    }
+   ],
+   "wait_for": {
+    "selector": "#collection:not([hidden]) .piece",
+    "timeout_ms": 20000
+   }
+  }
+ ]
+}

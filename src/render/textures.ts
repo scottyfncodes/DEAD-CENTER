@@ -226,3 +226,17 @@ export function contactShadowTexture(aspect: number): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c)
   return t
 }
+
+/** A round fade for alpha maps: opaque in the middle, gone at the rim (white = opaque). */
+export function radialFadeTexture(size = 256, inner = 0.35): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  grad.addColorStop(0, '#fff')
+  grad.addColorStop(inner, '#fff')
+  grad.addColorStop(1, '#000')
+  g.fillStyle = grad
+  g.fillRect(0, 0, size, size)
+  return new THREE.CanvasTexture(c)
+}

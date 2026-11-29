@@ -1,0 +1,33 @@
+{
+ "style": "isometric",
+ "look_name": "Isometric Diorama",
+ "style_how": "compare",
+ "liked_in_others": "Person: \"B \u2014 After Hours. Keep the night watchman, sleeping cat, warm desk-lamp lighting, and miniature diorama aesthetic. Borrow the occasional comic 'BONK' from D for particularly bad shots, but keep it restrained. Lean into cozy, tactile, handcrafted charm and dry humor. I want it to feel like a little world that comes alive after the shop closes, not just a themed game board. Build it.\"",
+ "approved_by": "a person (production_approve)",
+ "icon": "lamp",
+ "icon_idea": "A desk lamp's cone of light landing on the ball above a brass-rimmed pocket.",
+ "design": "b",
+ "name": "After Hours",
+ "idea": "The model shop after closing: one desk lamp, a night watchman who comments on every shot, and a cat asleep on the plinth.",
+ "palette": {
+  "background": "#0e1f33",
+  "surface": "#1b3a5a",
+  "primary": "#f6b940",
+  "accent": "#ff6b5b",
+  "text": "#f6efe2"
+ },
+ "type": {
+  "display": "Big Shoulders Display 900",
+  "body": "Space Mono"
+ },
+ "composition": "Giant stacked title owns the top-left; the lamp-lit diorama sits low-right in its cone of light; one gold PLAY bar and two dashed menu rows below.",
+ "flavor": "Late-night mischief: hushed, warm light, dry jokes from the watchman.",
+ "files": {
+  "phone": "art-direction/target/phone.png",
+  "browser": "art-direction/target/browser.png",
+  "desktop": "art-direction/target/desktop.png",
+  "play": "art-direction/target/play.png",
+  "icon": "art-direction/target/icon.png"
+ },
+ "saved": "2026-11-29T15:36:33+00:00"
+}
