@@ -182,6 +182,9 @@ export class WorkshopRenderer {
   /** Lamp brightness 0..1 (0 on the title: the shop is dark). */
   private lamp = 1
   private flickerT = 0
+  /** A moment of extra lamplight when a ball drops (0..1, decays). */
+  private swell = 0
+  private swellPeak = 0
   private ballWorld = new THREE.Vector3()
   private still = false
   private mats: {
@@ -455,7 +458,9 @@ export class WorkshopRenderer {
     // The lamp, with the faintest life in its filament.
     this.flickerT += dt
     const flicker = this.still ? 1 : 1 + Math.sin(this.flickerT * 7.3) * 0.012 + Math.sin(this.flickerT * 17.1) * 0.008
-    this.key.intensity = LAMP_POWER * this.lamp * flicker
+    if (this.swell > 0) this.swell = Math.max(0, this.swell - dt / 0.9)
+    const surge = this.swellPeak * Math.sin(Math.min(1, this.swell) * Math.PI * 0.5) ** 2
+    this.key.intensity = LAMP_POWER * this.lamp * flicker * (1 + surge)
     this.sky.intensity = 0.42 + (1 - this.lamp) * 0.25
     this.ball.getWorldPosition(this.ballWorld)
     this.watchman.lookAt(this.ballWorld)
@@ -788,8 +793,12 @@ export class WorkshopRenderer {
     return this.lamp
   }
 
-  /** Let the residents react to how a shot went. */
+  /** Let the residents react to how a shot went. A sink makes the lamp swell for a moment. */
   react(kind: Reaction) {
+    if (!this.still && (kind === 'sink' || kind === 'dead-center')) {
+      this.swell = 1
+      this.swellPeak = kind === 'dead-center' ? 0.75 : 0.45
+    }
     this.watchman.play(kind)
     if (kind === 'bonk' || kind === 'fall') this.cat.startle(kind === 'bonk' ? 0.4 : -0.3)
     else if (kind === 'sink' || kind === 'dead-center' || kind === 'near') this.cat.twitch()

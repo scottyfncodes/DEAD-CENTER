@@ -744,6 +744,12 @@ button {
   fill: var(--lamp);
 }
 
+/* The drawn lamp lights, then fades with the title so it never sits over the toolbar. */
+.title.is-leaving .title__lamp {
+  opacity: 0;
+  transition: opacity 300ms var(--ease) 260ms;
+}
+
 .title.is-leaving .title__lamp .bulb {
   fill: #fff3c4;
   filter: drop-shadow(0 6px 14px rgba(255, 217, 138, 0.9));
