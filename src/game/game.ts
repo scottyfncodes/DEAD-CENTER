@@ -353,7 +353,7 @@ export class Game {
       return
     }
     // A miss: keep its trace as the ghost, and leave the ball where it stopped for a moment.
-    this.ghost = { frames: shot.frames, end: shot.outcome === 'rest' ? shot.end : null }
+    this.ghost = { frames: shot.frames, end: this.ghostEndFor(shot) }
     this.r.setGhost(this.ghost.frames, this.ghost.end)
     const attempt = this.data.pieces[this.level.id]?.runAttempts ?? 1
     const read = this.voice.miss(shot, this.replaying ? 0 : attempt, this.shotParams.power)
@@ -582,6 +582,14 @@ export class Game {
     this.r.render()
   }
 
+  /** Where the last miss finished: where it stopped, or the point on the edge it went over (kept just inside the rail line). */
+  private ghostEndFor(shot: ShotResult): { x: number; y: number } | null {
+    if (shot.outcome === 'rest') return shot.end
+    if (shot.outcome !== 'fell') return null
+    const { w, h } = this.level.size
+    return { x: Math.max(0.2, Math.min(w - 0.2, shot.end.x)), y: Math.max(0.2, Math.min(h - 0.2, shot.end.y)) }
+  }
+
   private moveBall(x: number, y: number, extraDrop = 0, scale = 1) {
     this.r.rollBall(x - this.pos.x, y - this.pos.y)
     this.pos = { x, y }
@@ -722,7 +730,7 @@ export class Game {
       // The outcome is already decided; skipping ahead keeps it as this attempt's ghost.
       const shot = this.shot!
       if (shot.outcome !== 'sunk') {
-        this.ghost = { frames: shot.frames, end: shot.outcome === 'rest' ? shot.end : null }
+        this.ghost = { frames: shot.frames, end: this.ghostEndFor(shot) }
         this.r.setGhost(this.ghost.frames, this.ghost.end)
         this.resetBall()
       }
