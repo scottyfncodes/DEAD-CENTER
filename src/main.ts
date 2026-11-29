@@ -1,7 +1,7 @@
-import '@fontsource-variable/fraunces/opsz.css'
-import '@fontsource-variable/fraunces/opsz-italic.css'
-import '@fontsource/ibm-plex-mono/400.css'
-import '@fontsource/ibm-plex-mono/500.css'
+import '@fontsource/big-shoulders-display/latin-700'
+import '@fontsource/big-shoulders-display/latin-900'
+import '@fontsource/space-mono/latin-400'
+import '@fontsource/space-mono/latin-700'
 import './ui/styles.css'
 import { Game } from './game/game'
 import { WorkshopRenderer } from './render/scene'
@@ -40,7 +40,7 @@ async function boot() {
   const app = document.getElementById('app')!
   const canvas = document.getElementById('stage') as HTMLCanvasElement
   try {
-    await Promise.race([document.fonts.load('500 30px "IBM Plex Mono"'), new Promise((r) => setTimeout(r, 1200))])
+    await Promise.race([Promise.all([document.fonts.load('700 30px "Space Mono"'), document.fonts.load('900 30px "Big Shoulders Display"')]), new Promise((r) => setTimeout(r, 1200))])
   } catch {
     /* fonts are a nicety */
   }

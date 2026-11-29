@@ -3,8 +3,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { BALL_R, BAR_R, POCKET_R, RAIL_T } from '../physics/constants'
 import { buildRails } from '../physics/world'
 import type { LevelDef } from '../levels/types'
-import { brushedTexture, contactShadowTexture, dotTexture, feltTexture, slopeTexture, walnutTexture } from './textures'
+import { brushedTexture, contactShadowTexture, dotTexture, feltTexture, radialFadeTexture, slopeTexture, walnutTexture } from './textures'
 import { FINISHES, type Finish } from './finishes'
+import { Cat, Watchman, type Reaction } from './characters'
 import type { CollectionId } from '../levels/types'
 
 /** Heights in world units (y is up; board y maps to world -z). */
@@ -15,6 +16,14 @@ const POST_H = 1.05
 const BAR_H = 0.8
 const CUP_DEPTH = 1.15
 const CAMERA_ELEVATION = 50 * (Math.PI / 180)
+/** A slight turn off square, so the plinth reads as an object with sides: a diorama, not a plan. */
+const CAMERA_YAW = 9 * (Math.PI / 180)
+/** The painted plinth the board sits on: how far it reaches past the rails, and how deep it is. */
+const PLINTH_M = 1.25
+const PLINTH_H = 1.5
+/** The desk lamp at full brightness, and its colour. */
+const LAMP_POWER = 380
+const LAMP_COLOR = 0xffd6a0
 
 export interface Rect {
   x: number
@@ -30,7 +39,7 @@ const PALETTE = {
   brass: 0xc29d5f,
   steel: 0xd3d9db,
   ink: 0x303532,
-  cup: 0x1d2a22,
+  cup: 0x120d0a,
 }
 
 /** Board-space rectangle (centre, size). */
@@ -161,8 +170,20 @@ export class WorkshopRenderer {
   private ghostEndOn = false
   private ghostOn = true
   private rimMat: THREE.MeshStandardMaterial
-  private key: THREE.DirectionalLight
-  private ground: THREE.Mesh
+  /** The desk lamp: the only real light in the shop after closing. */
+  private key: THREE.SpotLight
+  private moon: THREE.DirectionalLight
+  private sky: THREE.HemisphereLight
+  private desk: THREE.Mesh
+  private plinth = new THREE.Group()
+  private plinthMat: THREE.MeshPhysicalMaterial
+  readonly watchman = new Watchman()
+  readonly cat = new Cat()
+  /** Lamp brightness 0..1 (0 on the title: the shop is dark). */
+  private lamp = 1
+  private flickerT = 0
+  private ballWorld = new THREE.Vector3()
+  private still = false
   private mats: {
     walnut: THREE.MeshStandardMaterial
     rail: THREE.MeshStandardMaterial
@@ -195,7 +216,7 @@ export class WorkshopRenderer {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
     this.renderer.setClearColor(0x000000, 0)
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 0.92
+    this.renderer.toneMappingExposure = 1.0
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -209,7 +230,7 @@ export class WorkshopRenderer {
       ceramic: new THREE.MeshPhysicalMaterial({ color: PALETTE.ceramic, roughness: 0.55, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.18, envMapIntensity: 0.6 }),
       brass: new THREE.MeshStandardMaterial({ color: PALETTE.brass, roughness: 0.3, metalness: 1, roughnessMap: brushed, envMapIntensity: 1.25 }),
       // The pocket is lined with dark baize.
-      cup: new THREE.MeshStandardMaterial({ color: PALETTE.cup, map: feltTexture(128, [28, 44, 36]), roughness: 1, metalness: 0, side: THREE.BackSide }),
+      cup: new THREE.MeshStandardMaterial({ color: PALETTE.cup, map: feltTexture(128, [30, 24, 20]), roughness: 1, metalness: 0, side: THREE.BackSide, envMapIntensity: 0.1 }),
       felt: new THREE.MeshPhysicalMaterial({ map: feltTexture(), roughness: 0.95, metalness: 0, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x9fc2a8), envMapIntensity: 0.35 }),
     }
     for (const m of Object.values(this.mats)) this.keep.add(m)
@@ -218,32 +239,43 @@ export class WorkshopRenderer {
     this.rimMat.emissiveIntensity = 0
     this.keep.add(this.rimMat)
 
-    // Lighting: a warm key from the upper left, soft sky fill, and the room for reflections.
-    this.scene.add(new THREE.HemisphereLight(0xfff6e8, 0x6b4a33, 0.55))
-    this.key = new THREE.DirectionalLight(0xfff1dc, 2.1)
+    // Lighting after closing time: one warm desk lamp over the piece (the only shadow caster), a little
+    // blue night from the shop window, and almost nothing else. The lamp can be switched off (the title).
+    this.sky = new THREE.HemisphereLight(0x5d7aa8, 0x120c08, 0.42)
+    this.scene.add(this.sky)
+    this.key = new THREE.SpotLight(LAMP_COLOR, LAMP_POWER, 0, 0.6, 0.62, 1.15)
     this.key.castShadow = true
     const map = opts.lowPower ? 1024 : 2048
     this.key.shadow.mapSize.set(map, map)
     this.key.shadow.bias = -0.0004
-    this.key.shadow.normalBias = 0.02
+    this.key.shadow.normalBias = 0.03
     this.scene.add(this.key, this.key.target)
-    const fill = new THREE.DirectionalLight(0xe8eef2, 0.35)
-    fill.position.set(12, 8, 10)
-    this.scene.add(fill)
+    this.moon = new THREE.DirectionalLight(0x8fb0e0, 0.32)
+    this.moon.position.set(-14, 10, 6)
+    this.scene.add(this.moon)
 
-    // The linen table under the board only catches its shadow.
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ color: 0x3a2c1f, opacity: 0.2 }))
-    this.ground.rotation.x = -Math.PI / 2
-    this.ground.position.y = -SLAB_D - 0.06
-    this.ground.receiveShadow = true
-    this.scene.add(this.ground)
+    // The workbench under the plinth: dark oiled wood that only shows where the lamp reaches,
+    // fading into the night at its edges.
+    const deskTex = walnutTexture(512, [58, 40, 28], 71, 22)
+    deskTex.repeat.set(5, 5)
+    this.desk = new THREE.Mesh(
+      new THREE.CircleGeometry(30, 64),
+      new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.62, metalness: 0, alphaMap: radialFadeTexture(256, 0.3), transparent: true, depthWrite: false, envMapIntensity: 0.3 }),
+    )
+    this.desk.rotation.x = -Math.PI / 2
+    this.desk.receiveShadow = true
+    this.desk.renderOrder = -2
+    this.scene.add(this.desk)
+    this.plinthMat = new THREE.MeshPhysicalMaterial({ color: 0x2d5a86, roughness: 0.55, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, envMapIntensity: 0.4 })
+    this.keep.add(this.plinthMat)
+    this.scene.add(this.plinth, this.watchman.root, this.cat.root)
 
     this.scene.add(this.board)
 
     // The ball: polished steel.
     this.ball = new THREE.Mesh(
       new THREE.SphereGeometry(BALL_R, 48, 32),
-      new THREE.MeshStandardMaterial({ color: PALETTE.steel, metalness: 1, roughness: 0.07, envMapIntensity: 1.4 }),
+      new THREE.MeshStandardMaterial({ color: 0xe3e8ec, metalness: 0.72, roughness: 0.16, envMapIntensity: 1.8 }),
     )
     this.ball.castShadow = true
     this.scene.add(this.ball)
@@ -324,19 +356,23 @@ export class WorkshopRenderer {
       room.add(m)
       return m
     }
-    box(40, 22, 40, 0xe6dccb, 0, 9, 0, 0xe6dccb, 0.35, THREE.BackSide) // pale plaster walls and ceiling
-    box(40, 0.2, 40, 0x9a8167, 0, -1.9, 0) // a warm wooden floor
-    box(30, 0.2, 22, 0xffffff, 0, 19.7, -2, 0xfff6ea, 2.2) // the ceiling's broad skylight: what a ball seen from above reflects
-    box(0.2, 10, 8, 0xffffff, -19.8, 8, -4, 0xf6f4ee, 5.5) // the tall north window
-    box(0.2, 10, 4, 0xffffff, -19.8, 8, 7, 0xf6f4ee, 3.5) // a narrower pane
-    box(6, 0.3, 2.4, 0xffffff, 4, 17.5, 3, 0xffd7a0, 8) // the lamp over the bench
-    box(30, 6, 0.4, 0x7a634c, 0, 1.2, -19.4) // the bench back, a little darker for contrast in the metal
-    room.add(new THREE.AmbientLight(0xffffff, 0.8))
+    // The shop after closing: dark walls, a moonlit window, shelves of other pieces in silhouette,
+    // and the desk lamp over the bench. Steel and brass pick up the lamp and a cool edge from the window.
+    box(40, 22, 40, 0x1a2638, 0, 9, 0, 0x16263b, 0.5, THREE.BackSide) // the shop in the dark
+    box(40, 0.2, 40, 0x2a1d14, 0, -1.9, 0) // the floorboards
+    box(0.2, 9, 7, 0xffffff, -19.8, 9, -4, 0x9ab8e6, 2.2) // the moonlit window
+    box(5, 0.4, 3.2, 0xffffff, 6, 15, 4, 0xffcf8a, 14) // the desk lamp's shade, glowing underneath
+    box(26, 0.2, 26, 0xffffff, 0, 19.7, -4, 0xf2d2a2, 2.4) // lamplight thrown up on the ceiling: what the ball mostly reflects
+    box(40, 13, 0.2, 0xffffff, 0, 12, 19.8, 0xead0a6, 1.5) // the lamplit wall behind the player: the steel ball's face
+    box(30, 9, 0.2, 0xffffff, 2, 13, -19.7, 0xd9b585, 1.1) // the lamplit wall above the bench
+    box(30, 6, 0.4, 0x2b2017, 0, 1.2, -19.4) // the bench back
+    box(26, 0.3, 1.4, 0x5a3e28, 0, 9, -19, 0x3a2614, 0.3) // a shelf of finished pieces
+    room.add(new THREE.AmbientLight(0xffffff, 0.45))
     const rt = pmrem.fromScene(room, 0.03)
     this.env?.dispose()
     this.env = rt.texture
     this.scene.environment = this.env
-    this.scene.environmentIntensity = 0.85
+    this.scene.environmentIntensity = 0.7
     room.traverse((o) => {
       const m = o as THREE.Mesh
       if (m.isMesh) m.geometry.dispose()
@@ -416,6 +452,16 @@ export class WorkshopRenderer {
   }
 
   private animate(dt: number) {
+    // The lamp, with the faintest life in its filament.
+    this.flickerT += dt
+    const flicker = this.still ? 1 : 1 + Math.sin(this.flickerT * 7.3) * 0.012 + Math.sin(this.flickerT * 17.1) * 0.008
+    this.key.intensity = LAMP_POWER * this.lamp * flicker
+    this.sky.intensity = 0.42 + (1 - this.lamp) * 0.25
+    this.ball.getWorldPosition(this.ballWorld)
+    this.watchman.lookAt(this.ballWorld)
+    this.watchman.update(dt, this.still)
+    this.cat.update(dt, this.still)
+    this.stepGlide(dt)
     if (this.introT < 1) {
       this.introT = Math.min(1, this.introT + dt / 0.42)
       this.applyIntro()
@@ -593,15 +639,16 @@ export class WorkshopRenderer {
     g.add(contact)
     this.contact = contact
 
-    // A small brass maker's plate on the near rail with the piece number.
-    g.add(this.makePlaque(level, w))
+    this.buildPlinth(level)
 
     // The pocket: dark cup, a brass lip.
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(POCKET_R, POCKET_R * 0.96, CUP_DEPTH, 48, 1, true), this.mats.cup)
-    cup.position.copy(w3(level.pocket.x, level.pocket.y, -CUP_DEPTH / 2 + 0.01))
-    const floorDisc = new THREE.Mesh(new THREE.CircleGeometry(POCKET_R, 40), new THREE.MeshStandardMaterial({ color: 0x2a1f17, roughness: 0.95 }))
+    // The cup stops at the plinth (the plinth's top would otherwise show through its floor).
+    const cupDepth = Math.min(CUP_DEPTH, SLAB_D - 0.02)
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(POCKET_R, POCKET_R * 0.96, cupDepth, 48, 1, true), this.mats.cup)
+    cup.position.copy(w3(level.pocket.x, level.pocket.y, -cupDepth / 2 + 0.01))
+    const floorDisc = new THREE.Mesh(new THREE.CircleGeometry(POCKET_R, 40), new THREE.MeshStandardMaterial({ color: 0x0d0907, roughness: 1, envMapIntensity: 0.05 }))
     floorDisc.rotation.x = -Math.PI / 2
-    floorDisc.position.copy(w3(level.pocket.x, level.pocket.y, -CUP_DEPTH + 0.02))
+    floorDisc.position.copy(w3(level.pocket.x, level.pocket.y, -cupDepth + 0.02))
     floorDisc.receiveShadow = true
     const rim = new THREE.Mesh(new THREE.TorusGeometry(POCKET_R + 0.03, 0.065, 12, 64), this.rimMat)
     rim.rotation.x = -Math.PI / 2
@@ -660,24 +707,97 @@ export class WorkshopRenderer {
       }
     }
 
-    // Light and shadow camera sized to this board.
+    // The desk lamp hangs above and to the right, behind the piece, so shadows fall toward the player
+    // and the near-left corner of the plinth sits at the soft edge of its pool.
     const cx = w / 2
     const cy = h / 2
-    this.key.position.copy(w3(cx - 6, cy - 3, 20))
-    this.key.target.position.copy(w3(cx, cy, 0))
-    const ext = Math.max(w, h) * 0.75 + 3
+    const lampH = 30
+    this.key.position.copy(w3(cx + w * 0.42, cy + h * 0.38, lampH))
+    this.key.target.position.copy(w3(cx, cy - h * 0.06, 0))
+    const reach = Math.hypot(w + RAIL_T * 2 + PLINTH_M * 2, h + RAIL_T * 2 + PLINTH_M * 2) / 2
+    const dist = this.key.position.distanceTo(this.key.target.position)
+    this.key.angle = Math.min(1.05, Math.atan((reach + 7) / dist))
     const cam = this.key.shadow.camera
-    cam.left = -ext
-    cam.right = ext
-    cam.top = ext
-    cam.bottom = -ext
-    cam.near = 1
-    cam.far = 60
+    cam.near = 4
+    cam.far = 80
     cam.updateProjectionMatrix()
     this.key.shadow.needsUpdate = true
+    this.desk.position.copy(w3(cx, cy, -SLAB_D - PLINTH_H - 0.01))
 
     this.setGhost(null)
     this.layout()
+  }
+
+  /** The painted plinth under the board, with a gilt line round its top, the maker's plate, and its residents. */
+  private buildPlinth(level: LevelDef) {
+    for (const child of [...this.plinth.children]) {
+      this.plinth.remove(child)
+      child.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (m.isMesh) {
+          m.geometry.dispose()
+          const mat = m.material as THREE.MeshStandardMaterial
+          if (!this.keep.has(mat)) {
+            mat.map?.dispose()
+            mat.dispose()
+          }
+        }
+      })
+    }
+    const { w, h } = level.size
+    const pw = w + (RAIL_T + PLINTH_M) * 2
+    const pd = h + (RAIL_T + PLINTH_M) * 2
+    const body = new THREE.Mesh(new RoundedBoxGeometry(pw, PLINTH_H, pd, 4, 0.22), this.plinthMat)
+    body.position.copy(w3(w / 2, h / 2, -SLAB_D - PLINTH_H / 2))
+    body.castShadow = body.receiveShadow = true
+    this.plinth.add(body)
+    // A gilt line just under the top edge, painted by hand: four thin strips.
+    const gilt = this.mats.brass
+    const y = -SLAB_D - 0.2
+    const strips: Array<[number, number, number, number]> = [
+      [w / 2, -RAIL_T - PLINTH_M - 0.005, pw - 0.3, 0.05],
+      [w / 2, h + RAIL_T + PLINTH_M + 0.005, pw - 0.3, 0.05],
+    ]
+    for (const [x, by, len, t] of strips) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len, t, 0.02), gilt)
+      m.position.copy(w3(x, by, y))
+      this.plinth.add(m)
+    }
+    for (const bx of [-RAIL_T - PLINTH_M - 0.005, w + RAIL_T + PLINTH_M + 0.005]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, pd - 0.3), gilt)
+      m.position.copy(w3(bx, h / 2, y))
+      this.plinth.add(m)
+    }
+    this.plinth.add(this.makePlaque(level, w))
+    // The watchman stands at the near right corner; the cat sleeps at the far left, out of the way.
+    const edge = RAIL_T + PLINTH_M * 0.5
+    this.watchman.root.position.copy(w3(w + edge, -edge + 0.15, -SLAB_D))
+    this.watchman.root.scale.setScalar(1.55)
+    this.cat.root.position.copy(w3(-edge + 0.15, -edge + 0.25, -SLAB_D))
+    this.cat.root.rotation.y = 0.35
+    this.cat.root.scale.setScalar(1.6)
+  }
+
+  /** Brightness of the desk lamp, 0 (dark shop) to 1. */
+  setLamp(v: number) {
+    this.lamp = Math.max(0, Math.min(1, v))
+    this.watchman.setTorch(this.lamp < 0.5 ? 1 : 0.55)
+  }
+
+  get lampLevel() {
+    return this.lamp
+  }
+
+  /** Let the residents react to how a shot went. */
+  react(kind: Reaction) {
+    this.watchman.play(kind)
+    if (kind === 'bonk' || kind === 'fall') this.cat.startle(kind === 'bonk' ? 0.4 : -0.3)
+    else if (kind === 'sink' || kind === 'dead-center' || kind === 'near') this.cat.twitch()
+  }
+
+  /** Freeze all idle motion (reduced motion). Reactions still pose, without animating. */
+  setStill(v: boolean) {
+    this.still = v
   }
 
   private makePlaque(level: LevelDef, w: number): THREE.Mesh {
@@ -696,7 +816,7 @@ export class WorkshopRenderer {
     g.lineWidth = 4
     g.strokeRect(12, 12, 488, 104)
     const label = `No. ${String(level.number).padStart(2, '0')}`
-    g.font = '600 78px "IBM Plex Mono", ui-monospace, monospace'
+    g.font = '700 70px "Space Mono", ui-monospace, monospace'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     // Engraved: a light lip below the cut, then the dark cut itself.
@@ -708,11 +828,11 @@ export class WorkshopRenderer {
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = 8
     // Less mirror-like than the posts, so the engraving reads at any angle.
-    const mat = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.55, roughness: 0.5, envMapIntensity: 0.8 })
-    const geo = new THREE.PlaneGeometry(2.3, 0.56)
+    const mat = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.25, roughness: 0.45, envMapIntensity: 0.8, emissive: 0x3a2a10, emissiveIntensity: 0.6 })
+    const geo = new THREE.PlaneGeometry(2.6, 0.64)
     const m = new THREE.Mesh(geo, mat)
-    // On the front face of the near rail, centred.
-    m.position.set(w / 2, (RAIL_TOP - SLAB_D) / 2 + 0.05, RAIL_T + 0.005)
+    // On the front face of the plinth, centred.
+    m.position.set(w / 2, -SLAB_D - PLINTH_H / 2, RAIL_T + PLINTH_M + 0.012)
     return m
   }
 
@@ -730,7 +850,7 @@ export class WorkshopRenderer {
     if (!this.level) return
     const { w, h } = this.level.size
     const target = w3(w / 2, h / 2, 0)
-    const dir = new THREE.Vector3(0, Math.sin(CAMERA_ELEVATION), Math.cos(CAMERA_ELEVATION))
+    const dir = new THREE.Vector3(Math.sin(CAMERA_YAW) * Math.cos(CAMERA_ELEVATION), Math.sin(CAMERA_ELEVATION), Math.cos(CAMERA_YAW) * Math.cos(CAMERA_ELEVATION))
     this.camera.position.copy(target).addScaledVector(dir, 60)
     this.camera.up.set(0, 1, 0)
     this.camera.lookAt(target)
@@ -740,10 +860,11 @@ export class WorkshopRenderer {
     let maxX = -Infinity
     let minY = Infinity
     let maxY = -Infinity
-    const m = RAIL_T + 0.2
+    // Frame the piece on its plinth: the plinth's sides and front face are part of the object.
+    const m = RAIL_T + PLINTH_M
     for (const x of [-m, w + m]) {
-      for (const y of [-m, h + m]) {
-        for (const z of [-SLAB_D, RAIL_TOP]) {
+      for (const y of [-m, h + RAIL_T + 0.3]) {
+        for (const z of [-SLAB_D - PLINTH_H, RAIL_TOP]) {
           const p = w3(x, y, z).applyMatrix4(inv)
           minX = Math.min(minX, p.x)
           maxX = Math.max(maxX, p.x)
@@ -756,15 +877,52 @@ export class WorkshopRenderer {
     const s = Math.max((maxX - minX) / Math.max(1, f.w), (maxY - minY) / Math.max(1, f.h))
     const cxb = (minX + maxX) / 2
     const cyb = (minY + maxY) / 2
-    const left = cxb - (f.x + f.w / 2) * s
-    const top = cyb + (f.y + f.h / 2) * s
-    this.camera.left = left
-    this.camera.right = left + this.size.w * s
-    this.camera.top = top
-    this.camera.bottom = top - this.size.h * s
+    const to = { left: cxb - (f.x + f.w / 2) * s, top: cyb + (f.y + f.h / 2) * s, s }
+    if (this.glide) this.glide.to = to
+    else this.applyFrame(to)
+  }
+
+  private frame = { left: 0, top: 0, s: 1 }
+  private glide: { from: { left: number; top: number; s: number }; to: { left: number; top: number; s: number }; t: number; dur: number } | null = null
+
+  private applyFrame(fr: { left: number; top: number; s: number }) {
+    this.frame = { ...fr }
+    this.camera.left = fr.left
+    this.camera.right = fr.left + this.size.w * fr.s
+    this.camera.top = fr.top
+    this.camera.bottom = fr.top - this.size.h * fr.s
     this.camera.near = 1
     this.camera.far = 140
     this.camera.updateProjectionMatrix()
+  }
+
+  /** Move the framing to a new rectangle over a moment (the walk up to the bench when the lamp goes on). */
+  glideTo(fit: Rect, seconds: number) {
+    if (seconds <= 0 || !this.level) {
+      this.glide = null
+      this.fit = fit
+      this.layout()
+      return
+    }
+    this.glide = { from: { ...this.frame }, to: { ...this.frame }, t: 0, dur: seconds }
+    this.fit = fit
+    this.layout()
+  }
+
+  private stepGlide(dt: number) {
+    const g = this.glide
+    if (!g) return
+    g.t += dt
+    const u = Math.min(1, g.t / g.dur)
+    const k = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2
+    const s = Math.exp(Math.log(g.from.s) + (Math.log(g.to.s) - Math.log(g.from.s)) * k)
+    // Keep the board's centre on a straight path while the scale changes.
+    const cx = (a: { left: number; s: number }) => a.left + (this.size.w * a.s) / 2
+    const cy = (a: { top: number; s: number }) => a.top - (this.size.h * a.s) / 2
+    const mx = cx(g.from) + (cx(g.to) - cx(g.from)) * k
+    const my = cy(g.from) + (cy(g.to) - cy(g.from)) * k
+    this.applyFrame({ left: mx - (this.size.w * s) / 2, top: my + (this.size.h * s) / 2, s })
+    if (u >= 1) this.glide = null
   }
 
   /** World units per CSS pixel at the current framing. */
