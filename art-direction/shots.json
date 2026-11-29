@@ -31,7 +31,7 @@
      "settle_ms": 3000
     },
     {
-     "selector": "#btn-play"
+     "eval": "document.getElementById('btn-play').click()"
     }
    ],
    "sequence": {
@@ -148,7 +148,7 @@
      "settle_ms": 2000
     },
     {
-     "selector": "#btn-collection"
+     "eval": "document.getElementById('btn-collection').click()"
     }
    ],
    "wait_for": {
