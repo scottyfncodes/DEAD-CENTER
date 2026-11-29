@@ -1,7 +1,4 @@
-import '@fontsource/big-shoulders-display/latin-700'
-import '@fontsource/big-shoulders-display/latin-900'
-import '@fontsource/space-mono/latin-400'
-import '@fontsource/space-mono/latin-700'
+import './fonts/fonts.css'
 import './ui/styles.css'
 import { Game } from './game/game'
 import { WorkshopRenderer } from './render/scene'
