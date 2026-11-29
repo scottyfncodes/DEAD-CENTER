@@ -838,6 +838,7 @@ export class Game {
       html.push('</div></section>')
     }
     this.els.collectionList.innerHTML = html.join('')
+    void this.showPaints()
     this.els.collection.hidden = false
     this.els.collection.scrollTop = 0
     const current = this.els.collectionList.querySelector<HTMLElement>('.is-current')
@@ -846,6 +847,25 @@ export class Game {
   }
 
   /** Today's Workbench at the top of the Collection: its number, the date, today's result and the streak. */
+  /** The house colours, read from the brand palette once and shown at the foot of the ledger. Purely decorative. */
+  private async showPaints() {
+    const el = document.getElementById('paints')
+    if (!el || el.childElementCount) return
+    try {
+      const res = await fetch('/brand/palette.json')
+      if (!res.ok) return
+      const palette = (await res.json()) as Record<string, string>
+      const names: Record<string, string> = { background: 'Night', surface: 'Plinth', primary: 'Lamp', accent: 'Bonk', text: 'Chalk' }
+      el.innerHTML = Object.entries(palette)
+        .filter(([k, v]) => names[k] && /^#[0-9a-f]{6}$/i.test(v))
+        .map(([k, v]) => `<span><i style="background:${v}"></i>${names[k]}</span>`)
+        .join('')
+      el.hidden = el.childElementCount === 0
+    } catch {
+      /* a nicety: the ledger is complete without it */
+    }
+  }
+
   private workbenchCard(): string {
     const today = save.localDate()
     const n = workbench.dayNumber(today)
