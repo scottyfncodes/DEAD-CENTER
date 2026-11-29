@@ -7,8 +7,9 @@ machine-readable form for licence checks (`first_party: true`); it lives at the 
 
 | Asset | Files | Source | Licence |
 |---|---|---|---|
-| App icon | `public/icon.svg`, `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png` | Original artwork made for DEAD CENTER | Proprietary, all rights reserved (HaveAnApp) |
-| Share image | `public/og.jpg` | Original artwork made for DEAD CENTER | Proprietary, all rights reserved (HaveAnApp) |
+| App icon (first release, kept) | `public/icon.svg`, `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png` | Original artwork made for DEAD CENTER | Proprietary, all rights reserved (HaveAnApp) |
+| Share image | `public/og-after-hours.jpg` (current), `public/og.jpg` (first release) | Original artwork made for DEAD CENTER | Proprietary, all rights reserved (HaveAnApp) |
+| App icon (After Hours) and brand | `public/icons/`, `public/brand/` | Original artwork made for DEAD CENTER with GITCRAFT (each file's `.license.json` beside it) | Proprietary, all rights reserved (HaveAnApp) |
 | Board, pieces and materials | `src/render/` | Generated in code at runtime (procedural timbers, brushed brass, the painted plinth and the workbench) | Project code |
 | The night watchman and the cat | `src/render/characters.ts` | Modelled in code from primitives at runtime | Project code |
 | Sound | `src/audio/sound.ts` | Synthesised in the browser with Web Audio; no audio files | Project code |
