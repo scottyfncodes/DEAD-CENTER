@@ -1,4 +1,4 @@
-# DEAD CENTER
+# ONE SHOT
 
 **A collection of impossible little shots.** One ball. One shot. One target.
 
@@ -43,6 +43,16 @@ Keyboard: Enter on the title switches the lamp on; arrows aim (Shift for fine st
 - **Curved rails** (Bent Brass): arcs of brass to find a way into, or ride round; a ball gliding along a curve keeps its pace.
 - **Tunnels** (Underground): roll over an enamel mouth and the ball drops in, runs under the board, and comes out of the matching brass hood, heading the way the hood faces.
 - **The Grand Tour**: the last three pieces use everything in the shop.
+
+## Naming and saves
+
+The game was called **DEAD CENTER** until December 2026. "Dead center" is still the name of the mastery mark (a ball dropped through the middle of the pocket) and of Board No. 12, and internal identifiers keep the old name so nothing that exists breaks: the save key (`deadcenter:save`), the `dead-center` analytics slug, `npm run dead-center` and the Vercel project (`dead-center`). The GitHub repository is now `scottyfncodes/ONE-SHOT`; the old `DEAD-CENTER` address redirects to it.
+
+**The game lives at https://one-shot-haveanapp.vercel.app.** (`one-shot`, `oneshot` and `one-shot-game` on vercel.app belong to other teams. The address is one constant, `CANONICAL_HOST` in `src/carry.ts`.)
+
+**Saves are bound to the address they were made at**, because browser storage belongs to one origin. So the old addresses (`LEGACY_HOSTS`: `dead-center-omega`, `dead-center-haveanapp`, `dead-center-git-main-haveanapp` and `deadcenter`, all on vercel.app) still serve the game, and on load send the player to the new address with the same board, shot or Workbench day, carrying their save in the URL fragment (`#carry=…`, which browsers never send to a server). The new address validates it with the same `migrate` as any stored save, keeps it if it has no progress of its own, and removes it from the URL. Nothing is deleted at the old address, and an address that already has progress is never overwritten. The redirect is done by the page, not by an HTTP redirect, because only the page can read the old address's storage.
+
+Limitations: a save is carried only when the old address is opened in the same browser and profile that holds it; if the new address already has progress, the old save is not merged into it (it stays safe at the old address); and an app installed to a home screen from an old address is tied to that address and should be reinstalled from the new one.
 
 ## Develop
 

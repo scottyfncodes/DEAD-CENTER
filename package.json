@@ -2,7 +2,7 @@
   "name": "dead-center",
   "private": true,
   "version": "1.0.0",
-  "description": "DEAD CENTER: a collection of impossible little shots. A HaveAnApp game.",
+  "description": "ONE SHOT: a collection of impossible little shots. A HaveAnApp game.",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -3,17 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>DEAD CENTER</title>
+    <title>ONE SHOT</title>
     <meta name="description" content="Fifty-four impossible little shots in a model shop after closing. One ball, one shot, one desk lamp, and a cat asleep on the plinth. A precision puzzle from HaveAnApp." />
     <meta name="theme-color" content="#0e1f33" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Dead Center" />
-    <meta property="og:title" content="DEAD CENTER" />
+    <meta name="apple-mobile-web-app-title" content="One Shot" />
+    <meta property="og:title" content="ONE SHOT" />
+    <meta property="og:site_name" content="ONE SHOT" />
+    <meta property="og:url" content="https://one-shot-haveanapp.vercel.app/" />
+    <link rel="canonical" href="https://one-shot-haveanapp.vercel.app/" />
     <meta property="og:description" content="Fifty-four impossible little shots in a model shop after closing. One ball, one shot, one desk lamp." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/og-after-hours.jpg" />
+    <meta property="og:image" content="https://one-shot-haveanapp.vercel.app/og-after-hours.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ONE SHOT: a miniature board under a desk lamp in a model shop after closing" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icons/favicon.ico" sizes="48x48" />
@@ -30,9 +36,9 @@
       <canvas id="stage" class="stage" aria-label="The board. Pull back from anywhere and let go to shoot." role="img"></canvas>
 
       <header class="top">
-        <div class="wordmark" aria-label="Dead Center">
+        <div class="wordmark" aria-label="One Shot">
           <svg class="wordmark__lamp" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 7H4z"/><ellipse cx="12" cy="11" rx="8" ry="1.6" class="bulb"/><path d="M8.5 12.6 5 21h14l-3.5-8.4z" class="cone"/></svg>
-          <span>DEAD CENTER</span>
+          <span>ONE SHOT</span>
         </div>
         <nav class="tools" aria-label="Game controls">
           <button class="icon-btn" id="btn-ghost" type="button" aria-pressed="true" aria-label="Show the previous shot" title="Previous shot (G)">
@@ -99,7 +105,7 @@
       <section class="title" id="title" aria-labelledby="title-name" hidden>
         <div class="title__lamp" aria-hidden="true"><svg viewBox="0 0 120 80"><path class="arm" d="M118 -4 96 22 74 12"/><path class="shade" d="M44 2h56l12 26H32z"/><ellipse class="bulb" cx="72" cy="28" rx="40" ry="6"/></svg></div>
         <header class="title__head">
-          <h1 class="title__name" id="title-name">Dead Center</h1>
+          <h1 class="title__name" id="title-name">One Shot</h1>
           <p class="title__kick">After hours at the model shop<br /><span id="title-count">54 pieces</span> · one shot each</p>
         </header>
         <nav class="title__menu" aria-label="Start">
@@ -123,7 +129,7 @@
         <div class="collection__inner">
           <header class="collection__head">
             <div>
-              <p class="collection__kicker">DEAD CENTER</p>
+              <p class="collection__kicker">ONE SHOT</p>
               <h2 id="collection-title">The Collection</h2>
               <p class="collection__progress" id="collection-progress">0 of 54 solved</p>
             </div>
@@ -140,7 +146,7 @@
           </section>
           <div id="collection-list"></div>
           <footer class="collection__foot">
-            <img class="collection__logo" src="/brand/logo.svg" alt="DEAD CENTER" width="160" height="50" loading="lazy" />
+            <img class="collection__logo" src="/brand/logo.svg" alt="ONE SHOT" width="160" height="50" loading="lazy" />
             <p class="tagline">A collection of impossible little shots.</p>
             <p class="paints" id="paints" aria-label="The shop's house colours" hidden></p>
             <a class="credit" href="https://haveanapp.com/?utm_source=dead-center&amp;utm_medium=game&amp;utm_campaign=credit" target="_blank" rel="noopener">Made by HaveAnApp</a>
@@ -148,8 +154,8 @@
         </div>
       </section>
 
-      <noscript><p class="noscript">DEAD CENTER needs JavaScript and WebGL.</p></noscript>
-      <p class="fallback" id="fallback" hidden>This device could not start the 3D board. DEAD CENTER needs WebGL, which may be turned off in this browser.</p>
+      <noscript><p class="noscript">ONE SHOT needs JavaScript and WebGL.</p></noscript>
+      <p class="fallback" id="fallback" hidden>This device could not start the 3D board. ONE SHOT needs WebGL, which may be turned off in this browser.</p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

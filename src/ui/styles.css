@@ -1,5 +1,5 @@
 /*
- * DEAD CENTER: After Hours.
+ * ONE SHOT: After Hours.
  * The model shop after closing: night navy, one warm desk lamp, shop-sign lettering (Big Shoulders)
  * and a shop logbook (Space Mono). Palette and jobs: art-direction (direction.json).
  */
@@ -761,7 +761,7 @@ button {
   color: var(--cream);
 }
 
-/* One heading, one word per line: DEAD in chalk, CENTER in lamplight. */
+/* One heading, one word per line: ONE in chalk, SHOT in lamplight. */
 .title__name {
   width: min-content;
   color: var(--lamp);
