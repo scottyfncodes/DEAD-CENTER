@@ -27,6 +27,7 @@ export const COLLECTIONS: CollectionDef[] = [
   { id: 'curves', numeral: 'XV', title: 'Bent Brass' },
   { id: 'tunnels', numeral: 'XVI', title: 'Underground' },
   { id: 'grand', numeral: 'XVII', title: 'The Grand Tour' },
+  { id: 'trips', numeral: 'XVIII', title: 'Day Trips' },
 ]
 
 /**
@@ -857,6 +858,76 @@ export const LEVELS: LevelDef[] = [
     arcs: [{ x: 2.8, y: 17.85, r: 2.4, from: 60, to: 315 }],
     difficulty: 5,
     solution: { angle: 53.66, power: 0.803 },
+  },
+
+  // XVIII. Day Trips: the new direction. Each board is a place, with its own look, sounds and remarks.
+  {
+    // Bank off the left rail: the right rail has a gap to the sea exactly where the easy bank would land.
+    id: 'the-boardwalk',
+    number: 52,
+    name: 'The Boardwalk',
+    collection: 'trips',
+    theme: 'seaside',
+    tagline: 'No lifeguard on duty.',
+    size: { w: 10, h: 20 },
+    ball: { x: 5, y: 2.6 },
+    pocket: { x: 5, y: 16.8 },
+    posts: [
+      { x: 3, y: 10.6, r: 0.7 },
+      { x: 7, y: 10.6, r: 0.7 },
+    ],
+    bars: [{ x1: 3, y1: 10.6, x2: 7, y2: 10.6 }],
+    openings: [
+      { side: 'left', from: 4.4, to: 7.4 },
+      { side: 'right', from: 9.4, to: 12.6 },
+    ],
+    difficulty: 2,
+    solution: { angle: 117.02, power: 0.6 },
+  },
+  {
+    // Up the left, off the far rail, then off the rock behind the pocket and back down into it.
+    id: 'nowhere-in-particular',
+    number: 53,
+    name: 'Nowhere in Particular',
+    collection: 'trips',
+    theme: 'desert',
+    tagline: 'Next services: 40 miles.',
+    size: { w: 12, h: 21 },
+    ball: { x: 6, y: 2.6 },
+    pocket: { x: 6, y: 17.8 },
+    blocks: [
+      { x: 6, y: 10.4, w: 5.2, h: 3.0, rot: 14 },
+      { x: 6, y: 15.0, w: 3.0, h: 0.9 },
+    ],
+    posts: [
+      { x: 2.4, y: 13.8, r: 0.65 },
+      { x: 10.3, y: 8.0, r: 0.65 },
+    ],
+    difficulty: 3,
+    solution: { angle: 117.29, power: 0.72 },
+  },
+  {
+    // Off the right rail and the far rail, dropping in behind the counter.
+    id: 'blue-plate-special',
+    number: 54,
+    name: 'Blue Plate Special',
+    collection: 'trips',
+    theme: 'diner',
+    tagline: 'Please wait to be seated.',
+    size: { w: 12, h: 19 },
+    ball: { x: 9.6, y: 2.6 },
+    pocket: { x: 2.8, y: 14.6 },
+    blocks: [
+      { x: 4.3, y: 9.6, w: 8.6, h: 1.3 },
+      { x: 10.2, y: 16.4, w: 3.6, h: 1.3 },
+    ],
+    posts: [
+      { x: 1.9, y: 7.4, r: 0.6 },
+      { x: 4.3, y: 7.4, r: 0.6 },
+      { x: 6.7, y: 7.4, r: 0.6 },
+    ],
+    difficulty: 3,
+    solution: { angle: 59.375, power: 0.68 },
   },
 ]
 

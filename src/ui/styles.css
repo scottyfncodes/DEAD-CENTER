@@ -1536,3 +1536,233 @@ button {
     grid-template-columns: auto auto 1fr;
   }
 }
+
+/* ————— Day Trips: the page becomes the place —————
+ * The game sets the place's palette on <html> (game.ts applyTheme): backdrop, inks, accent and paper
+ * stand in for the shop's night, cream and lamp. The title, the Collection and the shared-shot card
+ * stay in the shop, so the palette is reset there. */
+html[data-place] {
+  color-scheme: light;
+}
+
+html[data-place] body {
+  background-color: var(--place-bg);
+  background-image: var(--place-backdrop);
+}
+
+/* If a visit opens on the title while a Day Trip is the board in hand, the shop is still dark. */
+html[data-place]:has(.app[data-state='title']) body {
+  background-color: #0e1f33;
+  background-image: linear-gradient(180deg, #0c1b2d 0%, #0e1f33 40%, #0b1828 100%);
+}
+
+.title,
+.collection,
+.shared {
+  --night: #0e1f33;
+  --surface: #1b3a5a;
+  --surface-hi: #234a71;
+  --lamp: #f6b940;
+  --lamp-soft: #ffd98a;
+  --lamp-ink: #1a1405;
+  --coral: #ff6b5b;
+  --cream: #f6efe2;
+  --muted: #a9b8c8;
+  --line: rgba(246, 239, 226, 0.14);
+  --line-strong: rgba(246, 239, 226, 0.3);
+  color: var(--cream);
+}
+
+/* The line at the door, under the board's name. */
+.label__tagline {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+
+/* On a Day Trip the result is a postage stamp from the place, not the shop's brass medallion. */
+.stamp {
+  display: none;
+}
+
+html[data-place] .result__seal {
+  display: none;
+}
+
+html[data-place] .stamp {
+  display: block;
+  grid-area: seal;
+  align-self: center;
+  /* Multiples of the 9px perforation pitch, so every corner lands on a hole. */
+  width: 81px;
+  height: 99px;
+  padding: 4.5px;
+  background: #fff;
+  /* Holes centred on the border, solid inside. */
+  -webkit-mask:
+    radial-gradient(circle at 4.5px 4.5px, transparent 2.4px, #000 2.9px) -4.5px -4.5px / 9px 9px,
+    linear-gradient(#000 0 0) content-box;
+  mask:
+    radial-gradient(circle at 4.5px 4.5px, transparent 2.4px, #000 2.9px) -4.5px -4.5px / 9px 9px,
+    linear-gradient(#000 0 0) content-box;
+  filter: drop-shadow(0 1px 1.5px rgba(40, 30, 20, 0.28));
+  transform: rotate(-4deg);
+  animation: stamp-on 520ms 80ms var(--pop) both;
+}
+
+.stamp__inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--lamp);
+  color: #fff;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
+.stamp__kicker,
+.stamp__place {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stamp__count {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 0.9;
+}
+
+@keyframes stamp-on {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.5);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+/* Day Trips on the title and in the Collection. */
+.title__row--trips span {
+  color: var(--lamp);
+}
+
+.piece--place .piece__plan {
+  background-color: var(--plan-bg);
+  background-image: var(--plan-pattern);
+  background-size: auto, cover;
+}
+
+/* The ball picker. */
+.balls {
+  margin-top: 24px;
+}
+
+.balls__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+
+.balls__title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 26px;
+  text-transform: uppercase;
+}
+
+.balls__note {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.balls__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ball-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.ball-pick__swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: 0 4px 8px -3px rgba(0, 0, 0, 0.6), inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 220ms var(--pop);
+}
+
+.ball-pick__name {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ball-pick[aria-checked='true'] {
+  border-color: var(--lamp);
+  background: rgba(246, 185, 64, 0.08);
+  color: var(--cream);
+}
+
+.ball-pick[aria-checked='true'] .ball-pick__swatch {
+  transform: translateY(-2px) scale(1.06);
+}
+
+@media (hover: hover) {
+  .ball-pick:hover {
+    border-color: var(--line-strong);
+  }
+}
+
+.ball-pick:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-place] .stamp {
+    animation: none;
+  }
+}
+
+/* On a bright place the accent is for marks, not words: the number and the caption take the ink. */
+html[data-place] #piece-no,
+html[data-place] .voice__line {
+  color: var(--cream);
+}
+
+/* The result card on a Day Trip: paper on the place, framed in its ink rather than the shop's night. */
+html[data-place] .result {
+  border-color: var(--line-strong);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cream) 14%, transparent), 0 24px 50px -24px rgba(0, 0, 0, 0.45);
+}

@@ -6,7 +6,9 @@ import { worldFor } from '../levels/validate'
 import { BALL_R, DEAD_CENTER_OFFSET, POCKET_R, TUNNEL_R } from '../physics/constants'
 import * as workbench from '../modes/workbench'
 import { isLaunchable, simulate, type ShotResult } from '../physics/sim'
+import { BALLS, ballById } from '../render/balls'
 import { WorkshopRenderer, type Rect } from '../render/scene'
+import { themeFor, type Theme } from '../themes'
 import { planSVG } from '../ui/plan'
 import { AimTracker, maxPullFor, wrapDeg } from './aim'
 import * as save from './save'
@@ -68,6 +70,8 @@ export class Game {
   private knownAtStart = 0
   private lastSink: { shot: Shot; attempts: number; ace: boolean; deadCenter: boolean } | null = null
   private voice = new ShotVoice()
+  /** The current board's place (a Day Trip), or null in the model shop. */
+  private theme: Theme | null = null
   /** Lights-on: seconds since PLAY on the title (-1 when not running), and what to do once the lamp is up. */
   private lampT = -1
   private afterLights: (() => void) | null = null
@@ -79,6 +83,7 @@ export class Game {
     pieceNo: $('piece-no'),
     pieceCollection: $('piece-collection'),
     pieceName: $('piece-name'),
+    tagline: $('piece-tagline'),
     attempts: $('attempts'),
     voice: $('voice'),
     voiceLine: $('voice-line'),
@@ -91,6 +96,7 @@ export class Game {
     titleCount: $('title-count'),
     titleBenchBtn: $<HTMLButtonElement>('btn-title-bench'),
     titleCollectionBtn: $<HTMLButtonElement>('btn-title-collection'),
+    titleTripsBtn: $<HTMLButtonElement>('btn-title-trips'),
     hint: $('hint'),
     retry: $<HTMLButtonElement>('btn-retry'),
     ghostBtn: $<HTMLButtonElement>('btn-ghost'),
@@ -101,6 +107,10 @@ export class Game {
     resultMeta: $('result-meta'),
     resultDetail: $('result-detail'),
     resultCount: $('result-count'),
+    stampCount: $('stamp-count'),
+    stampPlace: $('stamp-place'),
+    ballList: $('ball-list'),
+    ballNote: $('ball-note'),
     again: $<HTMLButtonElement>('btn-again'),
     next: $<HTMLButtonElement>('btn-next'),
     collection: $('collection'),
@@ -120,6 +130,7 @@ export class Game {
     this.storage = storage
     this.data = save.load(storage)
     this.sound.enabled = this.data.settings.sound
+    this.applyBall()
     this.r.setStill(this.reducedMotion.matches)
     this.bindUI()
     this.bindInput()
@@ -176,7 +187,7 @@ export class Game {
       this.afterLights = greet
     } else {
       this.r.setLamp(1)
-      this.sound.clock(true)
+      this.sound.clock(!this.theme)
       if (first || grew) greet()
       this.els.app.dataset.state = 'ready'
     }
@@ -249,7 +260,9 @@ export class Game {
 
   load(level: LevelDef, opts: { date?: string } = {}) {
     this.level = level
-    this.voice.reset()
+    this.theme = themeFor(level)
+    this.voice.reset(this.theme?.lines ?? null)
+    this.applyTheme()
     this.daily = opts.date ? { date: opts.date } : null
     this.replaying = false
     this.els.sharedCard.hidden = true
@@ -277,9 +290,11 @@ export class Game {
     } else {
       const col = COLLECTIONS.find((c) => c.id === level.collection)!
       this.els.pieceNo.textContent = `No. ${String(level.number).padStart(2, '0')}`
-      this.els.pieceCollection.textContent = col.title
+      this.els.pieceCollection.textContent = this.theme ? this.theme.place : col.title
       this.els.pieceName.textContent = level.name
     }
+    this.els.tagline.textContent = level.tagline ?? ''
+    this.els.tagline.hidden = !level.tagline
     document.title = `${level.name} · DEAD CENTER`
     this.say(null)
     this.updateAttempts()
@@ -360,7 +375,7 @@ export class Game {
     if (read.react) this.r.react(read.react)
     if (read.bonk && read.at) this.showBonk(read.at)
     if (shot.outcome === 'fell') {
-      this.sound.fall()
+      this.sound.fall(this.theme?.sound.fall)
       this.setPhase('falling')
     } else this.setPhase('settled')
   }
@@ -384,7 +399,7 @@ export class Game {
     this.persist()
     track('game_complete', { result: 'win', mode: this.daily ? 'workbench' : 'collection', level: this.level.number, attempts: res.attempts, first: res.firstTime })
     this.lastSink = { shot: { ...this.shotParams }, attempts: res.attempts, ace: res.attempts === 1, deadCenter }
-    this.sound.success()
+    this.sound.success(this.theme?.sound.bell)
     this.ghost = null
     this.r.setGhost(null)
     const p = this.data.pieces[this.level.id]
@@ -408,6 +423,8 @@ export class Game {
     this.els.resultMarks.innerHTML = marks.join('')
     this.els.resultMarks.hidden = marks.length === 0
     this.els.resultCount.textContent = String(res.attempts)
+    this.els.stampCount.textContent = String(res.attempts)
+    this.els.stampPlace.textContent = this.theme?.place ?? ''
     const count = res.attempts === 1 ? 'Sunk on the first attempt' : `Sunk in ${res.attempts} attempts`
     let detail = count
     if (res.newBest) detail += `. A new best (was ${res.previousBest}).`
@@ -469,7 +486,7 @@ export class Game {
         while (this.eventIdx < shot.events.length && shot.events[this.eventIdx].t <= t) {
           const e = shot.events[this.eventIdx++]
           if (e.kind === 'hit') {
-            this.sound.hit(e.mat, e.intensity)
+            this.sound.hit(this.theme ? this.theme.sound.voices[e.part] : e.mat, e.intensity)
             if (e.mat === 'rubber') this.r.kick(e.x, e.y)
           } else if (e.kind === 'rim' && shot.outcome !== 'sunk') this.sound.rim(e.intensity)
           else if (e.kind === 'tunnel') {
@@ -553,7 +570,7 @@ export class Game {
         this.r.setLamp(1)
         this.els.title.hidden = true
         this.els.title.classList.remove('is-leaving')
-        this.sound.clock(true)
+        this.sound.clock(!this.theme)
         const next = this.afterLights
         this.afterLights = null
         next?.()
@@ -785,6 +802,20 @@ export class Game {
     this.els.play.addEventListener('click', () => this.lightsOn())
     this.els.titleBenchBtn.addEventListener('click', () => this.lightsOn(() => void this.openWorkbench()))
     this.els.titleCollectionBtn.addEventListener('click', () => this.lightsOn(() => this.openCollection()))
+    this.els.titleTripsBtn.addEventListener('click', () => {
+      const first = LEVELS.find((l) => l.collection === 'trips')
+      if (first) this.lightsOn(() => this.load(first))
+    })
+    this.els.ballList.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ball]')
+      if (!btn) return
+      this.data.settings.ball = ballById(btn.dataset.ball).id
+      this.persist()
+      this.applyBall()
+      this.renderBalls()
+      this.sound.unlock()
+      this.sound.tick()
+    })
     this.els.retry.addEventListener('click', () => this.retry())
     this.els.ghostBtn.addEventListener('click', () => this.toggleGhost())
     this.els.soundBtn.addEventListener('click', () => this.toggleSound())
@@ -809,6 +840,57 @@ export class Game {
     })
   }
 
+  /**
+   * A Day Trip takes over the page: its backdrop, inks and accent replace the shop's night palette.
+   * The title and the Collection stay in the shop (styles.css resets the palette there).
+   */
+  private applyTheme() {
+    const root = document.documentElement
+    const names = ['--place-bg', '--place-backdrop', '--night', '--cream', '--muted', '--lamp', '--lamp-soft', '--lamp-ink', '--coral', '--surface', '--surface-hi', '--line', '--line-strong', '--paper']
+    const theme = this.theme
+    if (!theme) {
+      delete root.dataset.place
+      for (const n of names) root.style.removeProperty(n)
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0E1F33')
+      return
+    }
+    const ui = theme.ui
+    root.dataset.place = theme.id
+    const vars: Record<string, string> = {
+      '--place-bg': ui.bg,
+      '--place-backdrop': ui.backdrop,
+      '--night': ui.bg,
+      '--cream': ui.ink,
+      '--muted': ui.ink2,
+      '--lamp': ui.accent,
+      '--lamp-soft': ui.accent,
+      '--lamp-ink': ui.paper,
+      '--coral': ui.accent,
+      '--surface': ui.paper,
+      '--surface-hi': ui.paper,
+      '--paper': ui.paper,
+      '--line': `color-mix(in srgb, ${ui.ink} 16%, transparent)`,
+      '--line-strong': `color-mix(in srgb, ${ui.ink} 32%, transparent)`,
+    }
+    for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ui.chrome)
+  }
+
+  private applyBall() {
+    const skin = ballById(this.data.settings.ball)
+    this.r.setBallSkin(skin.id)
+  }
+
+  /** The ball picker in the Collection: four looks, one ball. */
+  private renderBalls() {
+    const current = ballById(this.data.settings.ball)
+    this.els.ballList.innerHTML = BALLS.map(
+      (b) =>
+        `<button type="button" class="ball-pick" role="radio" aria-checked="${b.id === current.id}" data-ball="${b.id}"><span class="ball-pick__swatch" style="background:${b.swatch}" aria-hidden="true"></span><span class="ball-pick__name">${b.name}</span></button>`,
+    ).join('')
+    this.els.ballNote.textContent = current.note
+  }
+
   private toggleGhost() {
     this.data.settings.ghost = !this.data.settings.ghost
     this.persist()
@@ -818,7 +900,7 @@ export class Game {
   private toggleSound() {
     this.data.settings.sound = !this.data.settings.sound
     this.sound.setEnabled(this.data.settings.sound)
-    this.sound.clock(this.data.settings.sound && this.els.title.hidden)
+    this.sound.clock(this.data.settings.sound && this.els.title.hidden && !this.theme)
     this.persist()
     this.syncToggles()
     this.sound.tick()
@@ -889,13 +971,16 @@ export class Game {
         const no = String(l.number).padStart(2, '0')
         const mastery = `<span class="piece__mastery"><span class="m${p?.aced ? ' is-on' : ''}" title="Aced: sunk on a first attempt">1</span><span class="m${p?.deadCenter ? ' is-on' : ''}" title="Dead center">◎</span></span>`
         const said = [status, p?.aced ? 'aced' : '', p?.deadCenter ? 'dead center' : ''].filter(Boolean).join(', ')
+        const th = themeFor(l)
+        const placeStyle = th ? ` style="--plan-bg:${th.ui.bg};--plan-pattern:${th.ui.backdrop.replace(/"/g, "'")}"` : ''
         html.push(
-          `<button type="button" class="piece${solvedP ? ' is-solved' : ''}${l.id === this.level.id && !this.daily ? ' is-current' : ''}" data-piece="${l.id}" aria-label="No. ${no}, ${l.name}. ${said}."><span class="piece__plan">${planSVG(l)}</span><span class="piece__no">NO. ${no}${mastery}</span><span class="piece__name">${l.name}</span><span class="piece__status"><span class="mark" aria-hidden="true"></span>${status}</span></button>`,
+          `<button type="button" class="piece${th ? ' piece--place' : ''}${solvedP ? ' is-solved' : ''}${l.id === this.level.id && !this.daily ? ' is-current' : ''}" data-piece="${l.id}"${placeStyle} aria-label="No. ${no}, ${l.name}${th ? `, ${th.place}` : ''}. ${said}."><span class="piece__plan">${planSVG(l)}</span><span class="piece__no">NO. ${no}${mastery}</span><span class="piece__name">${l.name}</span><span class="piece__status"><span class="mark" aria-hidden="true"></span>${status}</span></button>`,
         )
       }
       html.push('</div></section>')
     }
     this.els.collectionList.innerHTML = html.join('')
+    this.renderBalls()
     void this.showPaints()
     this.els.collection.hidden = false
     this.els.collection.scrollTop = 0
@@ -1044,6 +1129,7 @@ export class Game {
       },
       launch: (shot: Shot) => this.launch(shot),
       speed: (k: number) => (this.timeScale = Math.max(0.1, Math.min(20, k))),
+      place: () => this.theme?.id ?? null,
       lamp: () => this.r.lampLevel,
       shotTime: () => (this.phase === 'rolling' ? this.phaseT : 0),
       title: () => !this.els.title.hidden,

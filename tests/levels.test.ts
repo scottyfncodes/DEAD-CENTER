@@ -3,22 +3,55 @@ import { COLLECTIONS, LEVELS } from '../src/levels/collection'
 import { runShot, structuralProblems, tolerance } from '../src/levels/validate'
 import { DEAD_CENTER_OFFSET } from '../src/physics/constants'
 import deadCenter from './fixtures/dead-center.json'
+import { THEMES, themeFor } from '../src/themes'
 
 describe('the Collection', () => {
-  it('has fifty-one pieces in seventeen collections of three, numbered in order', () => {
-    expect(LEVELS).toHaveLength(51)
-    expect(COLLECTIONS).toHaveLength(17)
+  it('has fifty-four pieces in eighteen collections of three, numbered in order', () => {
+    expect(LEVELS).toHaveLength(54)
+    expect(COLLECTIONS).toHaveLength(18)
     LEVELS.forEach((l, i) => expect(l.number).toBe(i + 1))
     for (const c of COLLECTIONS) expect(LEVELS.filter((l) => l.collection === c.id)).toHaveLength(3)
     // Collections run in order: each piece belongs to the collection after or equal to the previous one's.
     const order = COLLECTIONS.map((c) => c.id)
     LEVELS.forEach((l, i) => i && expect(order.indexOf(l.collection)).toBeGreaterThanOrEqual(order.indexOf(LEVELS[i - 1].collection)))
-    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(51)
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(54)
   })
 
   it('keeps the first thirty-six pieces where saves expect them', () => {
     const shipped = ['the-overhang', 'the-ledge', 'both-sides', 'the-chevron', 'quarter-turn', 'louvres', 'ricochet', 'the-ring', 'the-funnel', 'kickback', 'switchback', 'the-corridor', 'nine-pins', 'side-door', 'crowded-room', 'soft-landing', 'the-rough', 'the-green', 'downhill', 'the-bowl', 'the-camber', 'the-keyhole', 'the-keystone', 'long-odds']
     expect(LEVELS.slice(12, 36).map((l) => l.id)).toEqual(shipped)
+  })
+
+  it('keeps the first fifty-one pieces where saves expect them: the Day Trips come after', () => {
+    expect(LEVELS[50].id).toBe('the-grand-tour')
+    expect(LEVELS.slice(51).map((l) => l.id)).toEqual(['the-boardwalk', 'nowhere-in-particular', 'blue-plate-special'])
+  })
+
+  it('the Day Trips are three places, each with a line at the door; every other piece is in the shop', () => {
+    const trips = LEVELS.filter((l) => l.collection === 'trips')
+    expect(new Set(trips.map((l) => l.theme)).size).toBe(3)
+    for (const l of trips) {
+      expect(themeFor(l)).toBe(THEMES[l.theme!])
+      expect(l.tagline).toBeTruthy()
+    }
+    for (const l of LEVELS.filter((x) => x.collection !== 'trips')) expect(themeFor(l)).toBeNull()
+  })
+
+  it('every place gives each part a sound and the plan a colour, and speaks in its own words', () => {
+    for (const t of Object.values(THEMES)) {
+      for (const part of ['rail', 'block', 'post', 'bar'] as const) expect(t.sound.voices[part]).toBeTruthy()
+      for (const v of Object.values(t.plan)) expect(v).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(t.lines.first?.length).toBeTruthy()
+    }
+  })
+
+  it('hits are tagged with what was hit, so a place can sound like itself', () => {
+    const part = (id: string) => {
+      const l = LEVELS.find((x) => x.id === id)!
+      return runShot(l, l.solution, true).events.flatMap((e) => (e.kind === 'hit' ? [e.part] : []))
+    }
+    expect(part('the-boardwalk')).toEqual(['rail', 'rail'])
+    expect(part('nowhere-in-particular')).toEqual(['rail', 'rail', 'block'])
   })
 
   it('every new mechanic is in play: glass, kickers, curved rails and tunnels', () => {
@@ -66,15 +99,16 @@ describe('the Collection', () => {
     })
   }
 
-  it('gets harder: the last collection is tighter than the first', () => {
+  it('gets harder: the Grand Tour is tighter than the Basics', () => {
     const width = (id: string) => {
       const l = LEVELS.find((x) => x.id === id)!
       const t = tolerance(l, l.solution)
       return t.angleMax - t.angleMin
     }
     const ids = (c: string) => LEVELS.filter((l) => l.collection === c).map((l) => l.id)
-    const first = ids(COLLECTIONS[0].id).map(width)
-    const last = ids(COLLECTIONS[COLLECTIONS.length - 1].id).map(width)
+    // The Day Trips come after the Grand Tour in the list, but they are a set of places, not the summit.
+    const first = ids('basics').map(width)
+    const last = ids('grand').map(width)
     expect(Math.min(...first)).toBeGreaterThan(Math.max(...last))
   })
 })

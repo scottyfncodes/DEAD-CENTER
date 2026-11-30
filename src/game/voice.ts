@@ -78,8 +78,12 @@ export function classifyMiss(shot: ShotResult, power: number, lastEnd: { x: numb
   return 'plain'
 }
 
+/** A place's own words for some pools (a fall on the pier is lost at sea, not under the bench). */
+export type PlaceLines = Partial<Record<Pool, readonly string[]>>
+
 export class ShotVoice {
   private recent: string[] = []
+  private place: PlaceLines = {}
   private seed: number
   private sinceBonk = BONK_COOLDOWN
   private lastEnd: { x: number; y: number } | null = null
@@ -95,7 +99,7 @@ export class ShotVoice {
 
   /** A line from a pool, never the last one said, nor any of the last few if the pool allows. */
   pick(pool: Pool): string {
-    const lines = LINES[pool]
+    const lines = this.place[pool]?.length ? this.place[pool]! : LINES[pool]
     const fresh = lines.filter((l) => !this.recent.includes(l))
     const from = fresh.length ? fresh : lines.filter((l) => l !== this.recent[this.recent.length - 1])
     const line = from[Math.floor(this.rnd() * from.length)] ?? lines[0]
@@ -116,9 +120,10 @@ export class ShotVoice {
     return count === 1 ? 'One new piece on the shelf.' : `${count} new pieces on the shelf.`
   }
 
-  /** A new board: forget the last miss. */
-  reset() {
+  /** A new board: forget the last miss, and speak as its place does (or as the shop does). */
+  reset(place: PlaceLines | null = null) {
     this.lastEnd = null
+    this.place = place ?? {}
   }
 
   miss(shot: ShotResult, attempt: number, power: number): MissRead {
@@ -138,8 +143,8 @@ export class ShotVoice {
       case 'bonk':
         return { kind, text: this.pick('bonk'), react: 'bonk', bonk, at }
       case 'fall':
-        // Only some of them get a word.
-        return { kind, text: this.rnd() < 0.6 ? this.pick('fall') : null, react: 'fall', bonk, at }
+        // Only some of them get a word; a place with somewhere to fall always says where.
+        return { kind, text: this.place.fall || this.rnd() < 0.6 ? this.pick('fall') : null, react: 'fall', bonk, at }
       case 'same':
         return { kind, text: this.pick('same'), react: 'miss', bonk, at }
       case 'wild':

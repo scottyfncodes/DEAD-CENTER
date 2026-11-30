@@ -83,8 +83,16 @@ describe('progress', () => {
     expect(d.pieces['ok-id'].firstAttempts).toBe(3)
     expect(d.pieces['ok-id'].launches).toBe(0)
     expect(d.pieces['BAD ID!']).toBeUndefined()
-    expect(d.settings).toEqual({ sound: true, ghost: false })
+    expect(d.settings).toEqual({ sound: true, ghost: false, ball: 'steel' })
     expect(save.load(null)).toEqual(save.emptySave())
+  })
+})
+
+describe('the ball', () => {
+  it('keeps a chosen ball, and ignores a malformed one', () => {
+    expect(save.migrate({ settings: { ball: 'moon' } }).settings.ball).toBe('moon')
+    expect(save.migrate({ settings: { ball: '<img onerror>' } }).settings.ball).toBe('steel')
+    expect(save.migrate({ settings: { ball: 42 } }).settings.ball).toBe('steel')
   })
 })
 

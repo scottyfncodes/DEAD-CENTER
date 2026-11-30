@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BALL_R, BAR_R, POCKET_R, RAIL_T, TUNNEL_R } from '../physics/constants'
 import { buildRails } from '../physics/world'
@@ -7,6 +8,9 @@ import { brushedTexture, contactShadowTexture, dotTexture, feltTexture, glassTex
 import { FINISHES, type Finish } from './finishes'
 import { Cat, type Reaction } from './characters'
 import type { CollectionId } from '../levels/types'
+import { themeFor, type Theme } from '../themes'
+import { ballById, type BallId } from './balls'
+import { RAIL_TOP as DIORAMA_RAIL_TOP } from '../themes/diorama'
 
 /** Heights in world units (y is up; board y maps to world -z). */
 const SLAB_D = 0.9
@@ -21,6 +25,8 @@ const CAMERA_YAW = 9 * (Math.PI / 180)
 /** The painted plinth the board sits on: how far it reaches past the rails, and how deep it is. */
 const PLINTH_M = 1.25
 const PLINTH_H = 1.5
+/** Rail height on the Day Trips' boards (src/themes/diorama.ts). */
+const PLACE_RAIL_TOP = DIORAMA_RAIL_TOP
 /** The desk lamp at full brightness, and its colour. */
 const LAMP_POWER = 380
 const LAMP_COLOR = 0xffd6a0
@@ -54,6 +60,21 @@ const PALETTE = {
   steel: 0xd3d9db,
   ink: 0x303532,
   cup: 0x120d0a,
+}
+
+/** Dispose a removed subtree: geometries, and materials (with their textures) that are not shared. */
+function disposeTree(root: THREE.Object3D, keep: Set<THREE.Material>) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (!m.geometry) return
+    m.geometry.dispose()
+    const mats = Array.isArray(m.material) ? m.material : [m.material]
+    for (const mat of mats) {
+      if (!mat || keep.has(mat)) continue
+      for (const v of Object.values(mat)) if (v instanceof THREE.Texture && !v.userData.cached) v.dispose()
+      mat.dispose()
+    }
+  })
 }
 
 /** Board-space rectangle (centre, size). */
@@ -239,6 +260,8 @@ export class WorkshopRenderer {
   readonly scene = new THREE.Scene()
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200)
   private env: THREE.Texture | null = null
+  /** Daylight reflections for the Day Trips: a bright, neutral room. Made on first use. */
+  private dayEnv: THREE.Texture | null = null
   private board = new THREE.Group()
   private level: LevelDef | null = null
   private ball: THREE.Mesh
@@ -292,6 +315,13 @@ export class WorkshopRenderer {
   private introT = 1
   private ballY = BALL_R
   private contact: THREE.Mesh | null = null
+  /** The place the current board is in (a Day Trip), or null in the model shop. */
+  private theme: Theme | null = null
+  /** A place's daylight, its shadow catcher under the board, and the materials that glow on a sink. */
+  private sun: THREE.DirectionalLight
+  private ground: THREE.Mesh
+  private placeGlow: THREE.MeshStandardMaterial[] = []
+  private ballSkin: BallId = 'steel'
   private raycaster = new THREE.Raycaster()
   private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
   private size = { w: 1, h: 1 }
@@ -342,6 +372,19 @@ export class WorkshopRenderer {
     this.moon = new THREE.DirectionalLight(0x8fb0e0, 0.32)
     this.moon.position.set(-14, 10, 6)
     this.scene.add(this.moon)
+    // Day Trips are out of the shop, in daylight: a high sun and a table that only catches shadow.
+    this.sun = new THREE.DirectionalLight(0xfff1dc, 2)
+    this.sun.castShadow = true
+    this.sun.shadow.mapSize.set(map, map)
+    this.sun.shadow.bias = -0.0004
+    this.sun.shadow.normalBias = 0.02
+    this.sun.visible = false
+    this.scene.add(this.sun, this.sun.target)
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.2 }))
+    this.ground.rotation.x = -Math.PI / 2
+    this.ground.receiveShadow = true
+    this.ground.visible = false
+    this.scene.add(this.ground)
 
     // The workbench under the plinth: dark oiled wood that only shows where the lamp reaches,
     // fading into the night at its edges.
@@ -362,10 +405,7 @@ export class WorkshopRenderer {
     this.scene.add(this.board)
 
     // The ball: polished steel.
-    this.ball = new THREE.Mesh(
-      new THREE.SphereGeometry(BALL_R, 48, 32),
-      new THREE.MeshStandardMaterial({ color: 0xe3e8ec, metalness: 0.72, roughness: 0.16, envMapIntensity: 1.8 }),
-    )
+    this.ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 32), ballById('steel').material())
     this.ball.castShadow = true
     this.scene.add(this.ball)
 
@@ -432,6 +472,7 @@ export class WorkshopRenderer {
     })
     canvas.addEventListener('webglcontextrestored', () => {
       this.lost = false
+      this.dayEnv = null
       this.buildEnvironment()
       if (this.level) this.setLevel(this.level)
     })
@@ -466,7 +507,7 @@ export class WorkshopRenderer {
     const rt = pmrem.fromScene(room, 0.03)
     this.env?.dispose()
     this.env = rt.texture
-    this.scene.environment = this.env
+    this.scene.environment = this.theme ? this.daylight() : this.env
     this.scene.environmentIntensity = 0.7
     room.traverse((o) => {
       const m = o as THREE.Mesh
@@ -553,7 +594,7 @@ export class WorkshopRenderer {
     if (this.swell > 0) this.swell = Math.max(0, this.swell - dt / 0.9)
     const surge = this.swellPeak * Math.sin(Math.min(1, this.swell) * Math.PI * 0.5) ** 2
     this.key.intensity = LAMP_POWER * this.lamp * flicker * (1 + surge)
-    this.sky.intensity = 0.42 + (1 - this.lamp) * 0.25
+    if (!this.theme) this.sky.intensity = 0.42 + (1 - this.lamp) * 0.25
     this.cat.update(dt, this.still)
     for (const k of this.kickers) {
       if (k.pulse <= 0) continue
@@ -603,18 +644,13 @@ export class WorkshopRenderer {
     this.level = level
     for (const child of [...this.board.children]) {
       this.board.remove(child)
-      child.traverse((o) => {
-        const m = o as THREE.Mesh
-        if (m.isMesh) {
-          m.geometry.dispose()
-          const mat = m.material as THREE.Material
-          if (!this.keep.has(mat)) {
-            ;(mat as THREE.MeshStandardMaterial).map?.dispose()
-            ;(mat as THREE.MeshStandardMaterial).alphaMap?.dispose()
-            mat.dispose()
-          }
-        }
-      })
+      disposeTree(child, this.keep)
+    }
+    const theme = themeFor(level)
+    this.applyLook(theme)
+    if (theme) {
+      this.buildPlace(level, theme)
+      return
     }
     const { w, h } = level.size
     const g = this.board
@@ -933,6 +969,121 @@ export class WorkshopRenderer {
     this.layout()
   }
 
+  /**
+   * Switch between the model shop (lamp, moonlight, desk, plinth) and a place's daylight. Everything a
+   * place changes is put back for a shop board, so the 51 shop pieces look exactly as they did.
+   */
+  /** The daylight reflection map (made once; remade after a lost context). */
+  private daylight(): THREE.Texture {
+    if (this.dayEnv) return this.dayEnv
+    const pmrem = new THREE.PMREMGenerator(this.renderer)
+    const room = new RoomEnvironment()
+    this.dayEnv = pmrem.fromScene(room, 0.035).texture
+    room.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (m.isMesh) {
+        m.geometry.dispose()
+        ;(m.material as THREE.Material).dispose()
+      }
+    })
+    pmrem.dispose()
+    return this.dayEnv
+  }
+
+  private applyLook(theme: Theme | null) {
+    this.theme = theme
+    const place = !!theme
+    this.scene.environment = theme ? this.daylight() : this.env
+    this.key.visible = !place
+    this.moon.visible = !place
+    this.desk.visible = !place
+    this.plinth.visible = !place
+    this.sun.visible = place
+    this.ground.visible = place
+    const ripple = this.ripple.material as THREE.MeshBasicMaterial
+    const sparks = this.sparks.material as THREE.MeshBasicMaterial
+    if (!theme) {
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+      this.renderer.toneMappingExposure = 1.0
+      this.scene.environmentIntensity = 0.7
+      this.sky.color.setHex(0x5d7aa8)
+      this.sky.groundColor.setHex(0x120c08)
+      ripple.color.setHex(0xffd98f)
+      ripple.blending = THREE.AdditiveBlending
+      sparks.color.setHex(0xffe1a0)
+      sparks.blending = THREE.AdditiveBlending
+      this.placeGlow = []
+      return
+    }
+    const look = theme.look
+    this.renderer.toneMapping = look.toneMapping === 'neutral' ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = look.exposure
+    this.scene.environmentIntensity = look.env
+    this.sky.color.setHex(look.hemi[0])
+    this.sky.groundColor.setHex(look.hemi[1])
+    this.sky.intensity = look.hemi[2]
+    this.sun.color.setHex(look.key[0])
+    this.sun.intensity = look.key[1]
+    const shadow = this.ground.material as THREE.ShadowMaterial
+    shadow.color.setHex(look.shadow[0])
+    shadow.opacity = look.shadow[1]
+    // On a bright board an additive glow vanishes: the ripple and the glints take the place's accent instead.
+    ripple.color.setHex(look.ripple)
+    ripple.blending = THREE.NormalBlending
+    sparks.color.setHex(look.ripple)
+    sparks.blending = THREE.NormalBlending
+    ripple.needsUpdate = sparks.needsUpdate = true
+  }
+
+  /** A Day Trip: the theme models and dresses the board; the shop cat comes along and sleeps on a corner. */
+  private buildPlace(level: LevelDef, theme: Theme) {
+    const { w, h } = level.size
+    for (const child of [...this.plinth.children]) {
+      this.plinth.remove(child)
+      disposeTree(child, this.keep)
+    }
+    this.contact = null
+    this.kickers = []
+    this.burstAt = -1
+    this.ripple.visible = false
+    this.sparks.count = 0
+    this.placeGlow = theme.build(level, this.board).glow
+    this.ground.position.y = -theme.look.depth - 0.06
+
+    // The cat: asleep on the near-left corner of the rail, a visitor from the shop.
+    this.cat.root.position.copy(w3(-RAIL_T / 2 + 0.05, -RAIL_T / 2 + 0.1, PLACE_RAIL_TOP))
+    this.cat.root.rotation.y = 0.35
+    this.cat.root.scale.setScalar(1.25)
+
+    // A high sun from behind the player's left shoulder, sized to the board.
+    const cx = w / 2
+    const cy = h / 2
+    this.sun.position.copy(w3(cx - 6, cy - 3, 20))
+    this.sun.target.position.copy(w3(cx, cy, 0))
+    const ext = Math.max(w, h) * 0.75 + 3 + theme.look.margin
+    const cam = this.sun.shadow.camera
+    cam.left = -ext
+    cam.right = ext
+    cam.top = ext
+    cam.bottom = -ext
+    cam.near = 1
+    cam.far = 60
+    cam.updateProjectionMatrix()
+    this.sun.shadow.needsUpdate = true
+
+    this.setGhost(null)
+    this.layout()
+  }
+
+  /** Swap the ball's look. Size, weight and roll are unchanged. */
+  setBallSkin(id: BallId) {
+    if (id === this.ballSkin) return
+    this.ballSkin = id
+    const old = this.ball.material as THREE.Material
+    this.ball.material = ballById(id).material()
+    old.dispose()
+  }
+
   /** The painted plinth under the board, with a gilt line round its top, the maker's plate, and the cat. */
   private buildPlinth(level: LevelDef) {
     for (const child of [...this.plinth.children]) {
@@ -1080,10 +1231,15 @@ export class WorkshopRenderer {
     let minY = Infinity
     let maxY = -Infinity
     // Frame the piece on its plinth: the plinth's sides and front face are part of the object.
-    const m = RAIL_T + PLINTH_M
+    // A place frames its cutaway block, plus a little room for the dressing on its far corners.
+    const look = this.theme?.look
+    const m = look ? RAIL_T + 0.2 + look.margin : RAIL_T + PLINTH_M
+    const far = look ? h + m : h + RAIL_T + 0.3
+    const zLow = look ? -look.depth : -SLAB_D - PLINTH_H
+    const zHigh = look ? PLACE_RAIL_TOP + look.headroom : RAIL_TOP
     for (const x of [-m, w + m]) {
-      for (const y of [-m, h + RAIL_T + 0.3]) {
-        for (const z of [-SLAB_D - PLINTH_H, RAIL_TOP]) {
+      for (const y of [-m, far]) {
+        for (const z of [zLow, zHigh]) {
           const p = w3(x, y, z).applyMatrix4(inv)
           minX = Math.min(minX, p.x)
           maxX = Math.max(maxX, p.x)
@@ -1258,6 +1414,7 @@ export class WorkshopRenderer {
 
   /** Brightness of the pocket rim's glint (0..1). */
   setRimGlow(v: number) {
+    for (const m of this.placeGlow) m.emissiveIntensity = v * 0.55
     this.rimMat.emissiveIntensity = v * 0.55
   }
 

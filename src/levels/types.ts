@@ -1,3 +1,5 @@
+import type { ThemeId } from '../themes/types'
+
 /**
  * Level data. Pure data: no rendering or physics code depends on anything
  * here except these shapes. Coordinates are workshop units with the origin at
@@ -23,6 +25,7 @@ export type CollectionId =
   | 'curves'
   | 'tunnels'
   | 'grand'
+  | 'trips'
   | 'workbench'
 
 export interface Vec2 {
@@ -149,6 +152,10 @@ export interface LevelDef {
   difficulty: number
   /** A launch verified by the test suite to sink the ball. */
   solution: Shot
+  /** A place: how the board looks, sounds and talks. Never affects physics. Without one, the board is in the model shop. */
+  theme?: ThemeId
+  /** A dry line under the name, like a sign at the door. */
+  tagline?: string
 }
 
 export interface CollectionDef {

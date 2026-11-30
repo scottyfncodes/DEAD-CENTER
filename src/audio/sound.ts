@@ -6,9 +6,24 @@ import type { Material } from '../physics/constants'
  * so walnut thuds, ceramic clicks, brass rings and rubber thwocks.
  */
 
-type Partial = [freq: number, decay: number, amp: number]
+/** freq, decay, amp, and an optional pitch glide (positive falls into the note, negative rises into it). */
+type Partial = [freq: number, decay: number, amp: number, glide?: number]
 
-const VOICES: Record<Material, { partials: Partial[]; click: { type: BiquadFilterType; f: number; dur: number; amp: number } }> = {
+/** A contact voice: the shop's materials, and the things the Day Trips are made of. */
+export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome'
+/** Where a ball goes when it leaves the board. */
+export type FallId = 'linen' | 'splash' | 'sand'
+/** The little completion note. */
+export type BellId = 'counter' | 'buoy' | 'chime' | 'service'
+
+interface Voice {
+  partials: Partial[]
+  click: { type: BiquadFilterType; f: number; dur: number; amp: number }
+  /** Glide for every partial that doesn't set its own. */
+  glide?: number
+}
+
+const VOICES: Record<VoiceId, Voice> = {
   wood: {
     partials: [
       [186, 0.075, 1],
@@ -16,6 +31,7 @@ const VOICES: Record<Material, { partials: Partial[]; click: { type: BiquadFilte
       [871, 0.025, 0.22],
     ],
     click: { type: 'lowpass', f: 1400, dur: 0.018, amp: 0.55 },
+    glide: 0.12,
   },
   ceramic: {
     partials: [
@@ -41,6 +57,91 @@ const VOICES: Record<Material, { partials: Partial[]; click: { type: BiquadFilte
       [1318, 0.2, 0.12],
     ],
     click: { type: 'lowpass', f: 900, dur: 0.022, amp: 0.5 },
+  },
+  // Seaside: a hollow boardwalk knock, a deep piling, a taut rope.
+  plank: {
+    partials: [
+      [148, 0.09, 1],
+      [338, 0.06, 0.5],
+      [702, 0.03, 0.22],
+    ],
+    click: { type: 'lowpass', f: 1100, dur: 0.02, amp: 0.6 },
+    glide: 0.1,
+  },
+  piling: {
+    partials: [
+      [104, 0.13, 1],
+      [252, 0.08, 0.5],
+      [541, 0.04, 0.2],
+    ],
+    click: { type: 'lowpass', f: 900, dur: 0.022, amp: 0.6 },
+    glide: 0.15,
+  },
+  rope: {
+    partials: [
+      [196, 0.2, 1, 0.22],
+      [392, 0.13, 0.35, 0.22],
+      [589, 0.08, 0.14, 0.22],
+    ],
+    click: { type: 'bandpass', f: 700, dur: 0.015, amp: 0.3 },
+  },
+  // Desert: dusty clay, a dry stone click, and a cactus that is surprisingly springy.
+  adobe: {
+    partials: [
+      [168, 0.05, 1],
+      [384, 0.032, 0.4],
+      [760, 0.02, 0.18],
+    ],
+    click: { type: 'lowpass', f: 900, dur: 0.03, amp: 0.75 },
+    glide: 0.08,
+  },
+  sandstone: {
+    partials: [
+      [610, 0.045, 1],
+      [1390, 0.03, 0.42],
+      [2870, 0.02, 0.2],
+    ],
+    click: { type: 'bandpass', f: 1800, dur: 0.02, amp: 0.6 },
+  },
+  cactus: {
+    partials: [
+      [150, 0.09, 1, -0.4],
+      [310, 0.05, 0.35, -0.4],
+    ],
+    click: { type: 'lowpass', f: 520, dur: 0.025, amp: 0.5 },
+  },
+  // Diner: vinyl, formica, a stool cushion that boings, chrome that pings.
+  vinyl: {
+    partials: [
+      [160, 0.06, 1],
+      [352, 0.04, 0.4],
+      [905, 0.02, 0.15],
+    ],
+    click: { type: 'lowpass', f: 1200, dur: 0.016, amp: 0.5 },
+    glide: 0.1,
+  },
+  formica: {
+    partials: [
+      [980, 0.05, 1],
+      [2210, 0.035, 0.45],
+      [3900, 0.02, 0.2],
+    ],
+    click: { type: 'highpass', f: 2200, dur: 0.01, amp: 0.4 },
+  },
+  cushion: {
+    partials: [
+      [233, 0.13, 1, -0.5],
+      [466, 0.08, 0.28, -0.5],
+    ],
+    click: { type: 'lowpass', f: 600, dur: 0.02, amp: 0.35 },
+  },
+  chrome: {
+    partials: [
+      [1760, 0.24, 1],
+      [4420, 0.14, 0.35],
+      [8200, 0.07, 0.15],
+    ],
+    click: { type: 'highpass', f: 4000, dur: 0.008, amp: 0.3 },
   },
 }
 
@@ -115,8 +216,9 @@ export class Sound {
     const o = ctx.createOscillator()
     const g = ctx.createGain()
     o.type = 'sine'
-    o.frequency.setValueAtTime(freq * (1 + glide), at)
-    if (glide) o.frequency.exponentialRampToValueAtTime(freq, at + Math.min(0.08, decay))
+    o.frequency.setValueAtTime(freq * Math.max(0.05, 1 + glide), at)
+    // A rising glide (negative) takes a little longer: the boing of a cushion, the plop of water.
+    if (glide) o.frequency.exponentialRampToValueAtTime(freq, at + (glide < 0 ? Math.min(0.11, decay * 1.5) : Math.min(0.08, decay)))
     g.gain.setValueAtTime(0, at)
     g.gain.linearRampToValueAtTime(amp, at + 0.0025)
     g.gain.exponentialRampToValueAtTime(0.0001, at + decay * 4)
@@ -142,7 +244,7 @@ export class Sound {
   }
 
   /** A contact. Intensity is the normal impact speed in units/s. */
-  hit(mat: Material, intensity: number, delay = 0) {
+  hit(mat: VoiceId, intensity: number, delay = 0) {
     const ctx = this.ready()
     if (!ctx || !this.master) return
     const at = ctx.currentTime + delay
@@ -150,9 +252,9 @@ export class Sound {
     const amp = 0.06 + 0.5 * Math.pow(k, 0.85)
     const voice = VOICES[mat]
     const detune = 1 + (Math.random() - 0.5) * 0.04 + k * 0.03
-    for (const [f, d, a] of voice.partials) this.partial(ctx, at, f * detune, d * (0.75 + k * 0.4), a * amp * 0.5, this.master, mat === 'wood' ? 0.12 : 0)
+    for (const [f, d, a, glide] of voice.partials) this.partial(ctx, at, f * detune, d * (0.75 + k * 0.4), a * amp * 0.5, this.master, glide ?? voice.glide ?? 0)
     this.burst(ctx, at, voice.click.type, voice.click.f, voice.click.dur, voice.click.amp * amp)
-    if (intensity > 5) this.vibrate(mat === 'brass' ? 12 : 8)
+    if (intensity > 5) this.vibrate(mat === 'brass' || mat === 'chrome' ? 12 : 8)
   }
 
   /** The release: a soft tock and a breath of air, scaled by power. */
@@ -238,23 +340,68 @@ export class Sound {
     this.vibrate(18)
   }
 
-  /** A quiet completion note, like a small counter bell heard across the room. */
-  success() {
+  /** A quiet completion note: in the shop, a small counter bell heard across the room; elsewhere, the place's own. */
+  success(bell: BellId = 'counter') {
     const ctx = this.ready()
     if (!ctx || !this.master) return
     const at = ctx.currentTime + 0.05
-    this.partial(ctx, at, 1046.5, 0.55, 0.05, this.master)
-    this.partial(ctx, at, 2093, 0.3, 0.02, this.master)
-    this.partial(ctx, at + 0.11, 1568, 0.6, 0.045, this.master)
-    this.partial(ctx, at + 0.11, 3951, 0.25, 0.012, this.master)
+    const m = this.master
+    switch (bell) {
+      case 'counter':
+        this.partial(ctx, at, 1046.5, 0.55, 0.05, m)
+        this.partial(ctx, at, 2093, 0.3, 0.02, m)
+        this.partial(ctx, at + 0.11, 1568, 0.6, 0.045, m)
+        this.partial(ctx, at + 0.11, 3951, 0.25, 0.012, m)
+        break
+      case 'buoy':
+        // A bell buoy somewhere past the pier: low, two slow strikes.
+        for (const [dt, f, a] of [
+          [0, 523.25, 0.06],
+          [0.34, 392, 0.05],
+        ]) {
+          this.partial(ctx, at + dt, f, 0.9, a, m)
+          this.partial(ctx, at + dt, f * 2.76, 0.4, a * 0.3, m)
+          this.partial(ctx, at + dt, f * 5.4, 0.15, a * 0.12, m)
+        }
+        break
+      case 'chime':
+        // A wind chime on a porch, one breeze's worth.
+        ;[1568, 1760, 2093, 2637].forEach((f, i) => {
+          this.partial(ctx, at + i * 0.075 + Math.random() * 0.02, f, 0.45, 0.028, m)
+          this.partial(ctx, at + i * 0.075, f * 2.4, 0.18, 0.008, m)
+        })
+        break
+      case 'service':
+        // Ding. Order up.
+        this.partial(ctx, at, 2349, 0.7, 0.07, m)
+        this.partial(ctx, at, 2349 * 2.76, 0.3, 0.02, m)
+        this.partial(ctx, at, 2349 * 0.5, 0.4, 0.015, m)
+        this.burst(ctx, at, 'highpass', 5000, 0.01, 0.08)
+        break
+    }
   }
 
-  /** The ball leaving the board and landing softly on the linen below. */
-  fall() {
+  /** The ball leaving the board: onto the linen below, into the sea, or into the sand. */
+  fall(kind: FallId = 'linen') {
     const ctx = this.ready()
     if (!ctx || !this.master) return
     const at = ctx.currentTime + 0.32
-    this.partial(ctx, at, 120, 0.07, 0.18, this.master, 0.3)
+    const m = this.master
+    if (kind === 'splash') {
+      // A plop (rising pitch, the bubble closing), the splash, a few droplets.
+      this.partial(ctx, at, 760, 0.05, 0.16, m, -0.62)
+      this.burst(ctx, at, 'bandpass', 1300, 0.28, 0.16, 0.6)
+      this.burst(ctx, at + 0.02, 'lowpass', 500, 0.12, 0.12)
+      for (let i = 0; i < 4; i++) this.partial(ctx, at + 0.12 + i * 0.07 + Math.random() * 0.04, 1400 + Math.random() * 1600, 0.02, 0.03, m, -0.4)
+      this.vibrate(10)
+      return
+    }
+    if (kind === 'sand') {
+      this.partial(ctx, at, 90, 0.08, 0.16, m, 0.3)
+      this.burst(ctx, at, 'lowpass', 280, 0.16, 0.18)
+      return
+    }
+    this.partial(ctx, at, 120, 0.07, 0.18, m, 0.3)
     this.burst(ctx, at, 'lowpass', 400, 0.06, 0.15)
   }
 
