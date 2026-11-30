@@ -1,5 +1,7 @@
 import './fonts/fonts.css'
 import './ui/styles.css'
+import { adopt, CARRY_KEY, legacyRedirect } from './carry'
+import { SAVE_KEY } from './game/save'
 import { Game } from './game/game'
 import { WorkshopRenderer } from './render/scene'
 
@@ -34,6 +36,18 @@ window.addEventListener('error', (e) => {
 window.addEventListener('unhandledrejection', (e) => reportFailure(e.reason))
 
 async function boot() {
+  const store = storage()
+  // The game's old addresses hand the player (and their save) to the current one before doing anything else.
+  const next = legacyRedirect(location, store?.getItem(SAVE_KEY) ?? null)
+  if (next) {
+    location.replace(next)
+    return
+  }
+  // Arriving with a save from an old address: keep it if this address has no progress of its own, and tidy the URL.
+  if (location.hash.startsWith(`#${CARRY_KEY}=`)) {
+    adopt(store, location.hash)
+    history.replaceState(null, '', location.pathname + location.search)
+  }
   const app = document.getElementById('app')!
   const canvas = document.getElementById('stage') as HTMLCanvasElement
   try {
@@ -53,7 +67,7 @@ async function boot() {
     return
   }
 
-  const game = new Game(renderer, storage())
+  const game = new Game(renderer, store)
   const params = new URLSearchParams(location.search)
   game.lowRes = params.has('test')
   game.start(params)

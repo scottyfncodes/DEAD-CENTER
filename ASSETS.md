@@ -1,6 +1,8 @@
 # Assets and licences
 
-Everything DEAD CENTER ships, and where it comes from.
+Everything ONE SHOT ships, and where it comes from.
+
+The game was called DEAD CENTER until December 2026. Provenance records (this table, each file's `.license.json` and `LICENSE.assets.json`) name the project as it was when each asset was made. The two assets that carried the old name as lettering, the share image and `public/brand/logo.svg`, were redrawn for ONE SHOT.
 
 The game's artwork is HaveAnApp's own and proprietary (all rights reserved). `LICENSE.assets.json` records that in
 machine-readable form for licence checks (`first_party: true`); it lives at the repository root, so it is not shipped.

@@ -8,6 +8,6 @@
 <ellipse cx="80" cy="62" rx="42" ry="7" fill="#fff4cf"/>
 <ellipse cx="80" cy="166" rx="44" ry="13" fill="#c99a3a"/><ellipse cx="80" cy="165" rx="36" ry="10" fill="#050c16"/>
 <circle cx="82" cy="134" r="18" fill="url(#steel)"/>
-<text x="170" y="110" font-family="BSD, 'Big Shoulders Display', Impact, sans-serif" font-weight="900" font-size="92" fill="#f6efe2" letter-spacing="1">DEAD</text>
-<text x="170" y="182" font-family="BSD, 'Big Shoulders Display', Impact, sans-serif" font-weight="900" font-size="92" fill="#f6b940" letter-spacing="1">CENTER</text>
+<text x="170" y="110" font-family="BSD, 'Big Shoulders Display', Impact, sans-serif" font-weight="900" font-size="92" fill="#f6efe2" letter-spacing="1">ONE</text>
+<text x="170" y="182" font-family="BSD, 'Big Shoulders Display', Impact, sans-serif" font-weight="900" font-size="92" fill="#f6b940" letter-spacing="1">SHOT</text>
 </svg>

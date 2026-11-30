@@ -1,4 +1,4 @@
-# Dead Center: Art Direction
+# ONE SHOT: Art Direction
 
 **Miniature tabletop playgrounds.** Every board is a little slice of a place, cut out like a diorama: part marble run, part retro arcade toy, part museum model. Same ball, same physics, a different world each time.
 
@@ -14,6 +14,7 @@ The direction is **approved** (Phase 1). These decisions are settled:
 | **Day Trips stay Nos. 52–54** | The Boardwalk, Nowhere in Particular, Blue Plate Special. |
 | **The Workbench is a postcard** | One place a day; the day's first sink earns that place's stamp; the Collection shows the week's stamps. |
 | **Cosmetic balls are only cosmetic** | Steel, Marble, Gumball, Moon: same size, weight and roll. |
+| **The game is called ONE SHOT** | Renamed from DEAD CENTER. "Dead center" stays where it is gameplay: the mastery mark, its voice lines and Board No. 12. Internal ids keep the old name (see the README's *Naming and saves*). |
 | **Nothing that plays changes** | Converting a collection never changes its geometry, physics, difficulty, numbering, progression or saves. Tests pin all of it. |
 
 | Phase | Converted | Status |
@@ -29,14 +30,14 @@ Collections convert one at a time, each reviewed before the next.
 
 ## 1. Where After Hours falls short
 
-After Hours gave Dead Center a frame: the shop at night, the lamp, the cat, the Big Shoulders wordmark, the dry captions. **Keep all of that.** The problem is what sits *on* the bench.
+After Hours gave ONE SHOT a frame: the shop at night, the lamp, the cat, the Big Shoulders wordmark, the dry captions. **Keep all of that.** The problem is what sits *on* the bench.
 
 | What the boards do today | Why they read as a physics demo |
 |---|---|
 | Every board is a lacquered timber tray with ivory blocks and brass posts. Collections differ only by wood species. | Seventeen collections, one personality. Walnut versus padauk is a connoisseur's difference, not a player's. |
 | Everything is under one warm lamp on a dark desk. | Every screenshot is brown-on-navy. Nothing to remember a board by. |
 | Obstacles are primitives: blocks, posts, bars. | They are geometry, not *things*. "Pinball" is a wooden tray with two brass kickers in it. |
-| The pocket is a dark hole with a brass ring. | The one thing the game is named after has no signature. |
+| The pocket is a dark hole with a brass ring. | The one thing every shot is aimed at has no signature. |
 | Board names describe the puzzle ("Three Pins", "The Ledge"). | Accurate, but they describe a test rather than invite you somewhere. |
 | The charm lives in the frame: the cat, the captions, BONK. | The boards themselves have none, and boards are 90% of the screen time. |
 
@@ -48,10 +49,10 @@ The model shop already explains everything. What do model shops make? **Dioramas
 
 So the frame stays the shop: the title is still the dark bench and the lamp, and the cat still lives there. But when you play a Day Trip, **the page becomes the place**. The sea is behind the pier, the sunset behind the canyon, the mint wall behind the diner. The cat comes along and sleeps on the corner of whichever diorama you're on. Step back to a shop piece and the lamp, the desk and the night come back exactly as they were.
 
-## 3. Five constants: what makes it unmistakably Dead Center
+## 3. Five constants: what makes it unmistakably ONE SHOT
 
 1. **The cutaway block.** Every place is the top of a slice of its world. The near face shows the strata: planks over sea over sand; desert rock bands; diner tile, chrome and cherry vinyl. A gap in the rail is a real gap. You see the cut face of the world beneath it.
-2. **The bullseye pocket.** Painted target rings in the place's colours: a life ring on the pier, a target in the sand, a bullseye in cherry on the diner floor. The game's name, drawn on every board.
+2. **The bullseye pocket.** Painted target rings in the place's colours: a life ring on the pier, a target in the sand, a bullseye in cherry on the diner floor. The target every shot aims at, drawn on every board.
 3. **Chunky painted rails.** Soft, rounded, toy-scaled, one solid colour. The edge of a toy.
 4. **An enamel name plate** on the cut face, in Big Shoulders, like the label on a museum model.
 5. **Matte painted-toy materials under daylight.** Saturated but soft colour, high roughness, neutral tone mapping, bright reflections. Painted wood, clay and enamel; never a simulation.

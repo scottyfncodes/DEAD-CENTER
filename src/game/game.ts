@@ -296,7 +296,7 @@ export class Game {
     }
     this.els.tagline.textContent = level.tagline ?? ''
     this.els.tagline.hidden = !level.tagline
-    document.title = `${level.name} · DEAD CENTER`
+    document.title = `${level.name} · ONE SHOT`
     this.say(null)
     this.updateAttempts()
     this.onResize()
@@ -939,10 +939,10 @@ export class Game {
     url.searchParams.set('shot', `${sink.shot.angle},${sink.shot.power}`)
     const where = this.daily ? this.level.name : `No. ${String(this.level.number).padStart(2, '0')} ${this.level.name}`
     const how = sink.attempts === 1 ? 'first attempt' : `${sink.attempts} attempts`
-    const text = `DEAD CENTER · ${where}: sunk in ${how}${sink.deadCenter ? ', dead center ◎' : ''}. Can you match it?`
+    const text = `ONE SHOT · ${where}: sunk in ${how}${sink.deadCenter ? ', dead center ◎' : ''}. Can you match it?`
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'DEAD CENTER', text, url: url.href })
+        await navigator.share({ title: 'ONE SHOT', text, url: url.href })
         return
       }
       await navigator.clipboard.writeText(`${text} ${url.href}`)

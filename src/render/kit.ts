@@ -247,7 +247,7 @@ export interface PocketStyle {
 }
 
 /**
- * The Dead Center pocket: a dark cup with a chunky rim and a painted bullseye
+ * The bullseye pocket: a dark cup with a chunky rim and a painted bullseye
  * around it. Every new board carries one; only the colours change.
  */
 export function bullseye(g: THREE.Group, level: LevelDef, s: PocketStyle) {
