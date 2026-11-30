@@ -7,15 +7,15 @@ import { THEMES, themeFor } from '../src/themes'
 import { readFileSync } from 'node:fs'
 
 describe('the Collection', () => {
-  it('has fifty-four pieces in eighteen collections of three, numbered in order', () => {
-    expect(LEVELS).toHaveLength(54)
-    expect(COLLECTIONS).toHaveLength(18)
+  it('has fifty-seven pieces in nineteen collections of three, numbered in order', () => {
+    expect(LEVELS).toHaveLength(57)
+    expect(COLLECTIONS).toHaveLength(19)
     LEVELS.forEach((l, i) => expect(l.number).toBe(i + 1))
     for (const c of COLLECTIONS) expect(LEVELS.filter((l) => l.collection === c.id)).toHaveLength(3)
     // Collections run in order: each piece belongs to the collection after or equal to the previous one's.
     const order = COLLECTIONS.map((c) => c.id)
     LEVELS.forEach((l, i) => i && expect(order.indexOf(l.collection)).toBeGreaterThanOrEqual(order.indexOf(LEVELS[i - 1].collection)))
-    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(54)
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(57)
   })
 
   it('keeps the first thirty-six pieces where saves expect them', () => {
@@ -25,7 +25,37 @@ describe('the Collection', () => {
 
   it('keeps the first fifty-one pieces where saves expect them: the Day Trips come after', () => {
     expect(LEVELS[50].id).toBe('the-grand-tour')
-    expect(LEVELS.slice(51).map((l) => l.id)).toEqual(['the-boardwalk', 'nowhere-in-particular', 'blue-plate-special'])
+    expect(LEVELS.slice(51, 54).map((l) => l.id)).toEqual(['the-boardwalk', 'nowhere-in-particular', 'blue-plate-special'])
+  })
+
+  it('the Playroom comes after the Day Trips: three contraptions, Nos. 55 to 57', () => {
+    expect(LEVELS.slice(54).map((l) => [l.number, l.id, l.collection, l.theme])).toEqual([
+      [55, 'knock-on', 'toys', 'playroom'],
+      [56, 'marble-run', 'toys', 'playroom'],
+      [57, 'cause-and-effect', 'toys', 'playroom'],
+    ])
+    expect(COLLECTIONS.at(-1)).toEqual({ id: 'toys', numeral: 'XIX', title: 'Playroom' })
+    for (const l of LEVELS.slice(54)) {
+      // Much bigger than a shop piece, and each one is a machine.
+      expect(l.size.w * l.size.h).toBeGreaterThan(12 * 22 * 1.6)
+      expect(l.machine?.length).toBeGreaterThan(2)
+      expect(l.tagline).toBeTruthy()
+    }
+  })
+
+  it('every contraption needs its machine: a board whose pocket is shut until the machine opens it cannot be sunk without it', () => {
+    // Knock-On and Cause & Effect: the sinking shot fires the barrier; with the barrier never fired, the same shot fails.
+    for (const id of ['knock-on', 'cause-and-effect']) {
+      const l = LEVELS.find((x) => x.id === id)!
+      const r = runShot(l, l.solution)
+      expect(r.machine.gate, id).toBeDefined()
+      const stuck = { ...l, machine: l.machine!.map((m) => (m.kind === 'bell' ? { ...m, then: [] } : m)) }
+      expect(runShot(stuck, l.solution).outcome, id).not.toBe('sunk')
+    }
+    // Marble Run: the far half is walled off, so a sinking shot always rides both chutes.
+    const run = LEVELS.find((x) => x.id === 'marble-run')!
+    const r = runShot(run, run.solution)
+    expect(r.events.filter((e) => e.kind === 'chute').map((e) => (e.kind === 'chute' ? e.id : ''))).toEqual(['c1', 'c2'])
   })
 
   it('the Day Trips are three places, each with a line at the door; every other piece is in the shop', () => {
@@ -35,8 +65,8 @@ describe('the Collection', () => {
       expect(themeFor(l)).toBe(THEMES[l.theme!])
       expect(l.tagline).toBeTruthy()
     }
-    // The Arcade, the Village and the Day Trips are places; the rest are still in the shop.
-    for (const l of LEVELS.filter((x) => !['trips', 'rubber', 'glass'].includes(x.collection))) expect(themeFor(l)).toBeNull()
+    // The Arcade, the Village, the Day Trips and the Playroom are places; the rest are still in the shop.
+    for (const l of LEVELS.filter((x) => !['trips', 'rubber', 'glass', 'toys'].includes(x.collection))) expect(themeFor(l)).toBeNull()
   })
 
   it('a collection turned into one place is named after it, and keeps its id (saves and stamps use the ids)', () => {
@@ -52,7 +82,7 @@ describe('the Collection', () => {
   })
 
   it('the page and the install description give the real number of pieces', () => {
-    const words: Record<number, string> = { 54: 'Fifty-four' }
+    const words: Record<number, string> = { 57: 'Fifty-seven' }
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
     const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'))
     const word = words[LEVELS.length]

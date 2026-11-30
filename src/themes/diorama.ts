@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { BAR_R, POCKET_R, RAIL_T } from '../physics/constants'
 import { buildRails, type Rail } from '../physics/world'
 import type { Bar, LevelDef } from '../levels/types'
-import { boxUV, bullseye, canvasTexture, panelGeometry, plinth, put, roundedBox, w3, type PocketStyle } from '../render/kit'
+import { boxUV, bullseye, canvasTexture, mouths, panelGeometry, plinth, put, roundedBox, w3, type PocketStyle } from '../render/kit'
 import { glassTexture, slopeTexture } from '../render/textures'
 
 /**
@@ -53,23 +53,24 @@ export function diorama(level: LevelDef, g: THREE.Group, s: DioramaStyle): Rail[
     top.translate(r.cx, (RAIL_TOP - sink) / 2, -r.cy)
     put(g, top, s.rail)
   }
-  // Panels sit just under the painted bullseye, so the target always reads over them.
+  // Panels sit just under the painted bullseye, so the target always reads over them. Chute mouths go through them.
+  const holes = mouths(level)
   for (const f of level.felts ?? []) {
-    const m = new THREE.Mesh(panelGeometry(f, level.pocket, POCKET_R + 0.09, 3), s.felt)
+    const m = new THREE.Mesh(panelGeometry(f, level.pocket, POCKET_R + 0.09, 3, holes), s.felt)
     m.position.y = 0.003
     m.receiveShadow = true
     g.add(m)
   }
   for (const sl of level.slopes ?? []) {
     const mat = new THREE.MeshStandardMaterial({ map: slopeTexture(sl.w, sl.h, sl.dir), color: s.slopeTint, roughness: 0.6, envMapIntensity: 0.4 })
-    const m = new THREE.Mesh(panelGeometry(sl, level.pocket, POCKET_R + 0.09), mat)
+    const m = new THREE.Mesh(panelGeometry(sl, level.pocket, POCKET_R + 0.09, 0, holes), mat)
     m.position.y = 0.002
     m.receiveShadow = true
     g.add(m)
   }
   for (const gl of level.glass ?? []) {
     const mat = s.glass?.(gl) ?? new THREE.MeshPhysicalMaterial({ map: glassTexture(gl.w, gl.h), roughness: 0.08, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.2 })
-    const m = new THREE.Mesh(panelGeometry(gl, level.pocket, POCKET_R + 0.09), mat)
+    const m = new THREE.Mesh(panelGeometry(gl, level.pocket, POCKET_R + 0.09, 0, holes), mat)
     m.position.y = 0.0025
     m.receiveShadow = true
     g.add(m)

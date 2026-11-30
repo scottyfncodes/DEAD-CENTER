@@ -73,9 +73,17 @@ describe('the Workbench', () => {
     }
     // The Village's first postcard is Fri 4 Dec; from then on every place comes round once in five days.
     expect(placeFor('2026-12-04')).toBe('village')
-    for (let start = 0; start < 60; start += 5) {
-      const week = Array.from({ length: 5 }, (_, i) => placeFor(day('2026-12-04', start + i)))
-      expect(new Set(week).size, week.join()).toBe(5)
+    // The Playroom joins later the same way: nothing seen through Wed 9 Dec moves; its first postcard is Thu 10 Dec.
+    const phase3 = ['village', 'seaside', 'desert', 'diner', 'arcade']
+    for (let i = 0; ; i++) {
+      const d = day('2026-12-04', i)
+      if (d > '2026-12-09') break
+      expect(placeFor(d), d).toBe(phase3[i % 5])
+    }
+    expect(placeFor('2026-12-10')).toBe('playroom')
+    for (let start = 0; start < 60; start += 6) {
+      const week = Array.from({ length: 6 }, (_, i) => placeFor(day('2026-12-10', start + i)))
+      expect(new Set(week).size, week.join()).toBe(6)
     }
   })
 

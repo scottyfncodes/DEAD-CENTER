@@ -10,7 +10,7 @@ import type { PlaceLines } from '../game/voice'
  * odd remark. Physics never reads a theme; a theme never changes a collider.
  */
 
-export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade' | 'village'
+export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade' | 'village' | 'playroom'
 
 /** The four kinds of thing a ball can hit. Each theme gives each one a look and a sound. */
 export type Part = HitPart
@@ -69,6 +69,13 @@ export interface PlanColours {
   /** Baize and glass panels, where a place shows them as something else (snow, ice). */
   felt?: string
   glass?: string
+  /** Contraption parts, where a place has them. */
+  chute?: string
+  gate?: string
+  bat?: string
+  domino?: string
+  button?: string
+  bell?: string
 }
 
 export interface KickerHandle {
@@ -83,6 +90,13 @@ export interface BoardBuild {
   glow: THREE.MeshStandardMaterial[]
   /** Kickers on the board, so a hit can make the right one jump. */
   kickers?: KickerHandle[]
+  /** The contraption, posed for a moment of the shot (see themes/machinery.ts). */
+  machine?: MachineView
+}
+
+/** A board's contraption as drawn: set it to time t of a shot, given when each part went off. */
+export interface MachineView {
+  update(t: number, fired: Record<string, number>): void
 }
 
 export interface Theme {

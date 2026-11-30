@@ -180,6 +180,35 @@ Shared details: a snowman on a far corner (looking the other way), a lost red mi
 | Snow drift (No. 38) | 1.6:1 |
 | *Approved, for reference: Diner tile 1.6, Boardwalk 1.4, Desert 1.4, Arcade 1.3, Shop walnut 1.2* | |
 
+## 11b. Contraptions: the Playroom (XIX, Nos. 55–57)
+
+The brief: *much larger boards with much more interactive aspects; think mouse trap, marble run.* Decided with the player: **one shot, then the machine.** You still aim and release once; after that the board reacts on its own. The ONE SHOT promise holds (you can't touch it once it leaves), and every board stays deterministic and solver-verified. Phased: a new collection first, as the proof; existing collections convert one at a time afterwards, each reviewed.
+
+**The machine is physics, not animation.** Parts live in the level data (`machine` in `src/levels/types.ts`) and run inside the same solve as the ball, on its clock (`src/physics/machine.ts`, `sim.ts`). The renderer poses every part from the same timing functions, so a barrier is exactly where the ball found it.
+
+- **Button**: pressed when the ball's centre rolls over it.
+- **Domino**: a thin wall until it's hit hard enough or fired; it falls the way it faces and stops being a wall late in its fall. A row is a chain of `then`s.
+- **Bell**: a solid post that rings, and fires, when struck.
+- **Bat**: an arm that swings fast and hits what's in its way (the solver uses the arm's own speed at the contact).
+- **Barrier**: a level-crossing arm. A wall until fired; it lifts, and the ball passes under once it's partly up. (A first version swung flat across the board; a long arm then pointed off the far edge. Lifting reads as a barrier and stays on the board.)
+- **Chute**: a marble run. The mouth is a hole; the ball rides a clear lift up a tower and down a track on stilts, and rolls out at the bottom. It keeps a share of the pace it came in with, so how hard you hit the run still matters at the end.
+- Parts pass the action on with `then` (optionally after a delay). The solve keeps running while anything is still moving, even with the ball at rest: a ball can wait at a barrier for the bell.
+- A ball held against a part by a slope rolls along it rather than sticking (the same rule curved rails already had).
+
+**Mastery still takes skill.** A machine that finished every shot the same way would make *dead center* automatic. So the finish always depends on the shot: on Knock-On and Cause & Effect, where the ball comes to rest against the barrier depends on its pace, and that decides how true it drops; on Marble Run, the chute's carry and the final slope do the same.
+
+**The place.** A patch of nursery floor where someone has built a contraption and left it set. Foam play-mat top (soft pastels, so the ball and the bright machinery read over it); plywood strata; red toy-box rails; walls as rows of painted alphabet blocks; pegboard pegs for posts; a primary-coloured bullseye. Machinery: red push buttons, a blue wooden bat, white dominoes with pips, a gold bell, red-and-white barriers with a blinking lamp, yellow-and-blue track on white stilts with clear lift tubes. Dressing: a ring-stacker, a chalkboard (ONE GO EACH), spare blocks; the cat sleeps on the corner as everywhere. Sound: hollow plastic bricks, wooden pegs, a toy-box knock, a bicycle bell, a barrier ratchet, a paddle whack, each domino a slightly different clack, the lift's ratchet and the marble's rattle down the track; the completion is three bars of a toy xylophone; a ball off the edge lands on the rug. Words: *Under the sofa. Gold star.*
+
+**The boards** (16×28 to 18×32: about twice the area of a shop piece; the camera still frames the whole board, and the ball stays legible on a phone):
+
+- **No. 55 · Knock-On** (*Tidy up when you're done.*): round the end of the wall and over the button; seven dominoes go, the last rings the bell, the barrier lifts, and the ball waiting in the pen rolls down the funnel.
+- **No. 56 · Marble Run** (*Some assembly required.*): the far half is walled off. Bank into the right-hand mouth: the run carries the ball over the wall into a second run, which drops it on the slope to the cup. The left-hand mouth takes you home.
+- **No. 57 · Cause & Effect** (*Batteries not included.*): everything at once. Off the rail, over the button (the bat knocks the first domino; the row runs to the bell) and up the ramp into the run, which carries the ball across the room to wait at the barrier until the bell lifts it.
+
+The Playroom joins the **Workbench postcards** from Tue 8 Dec as an era continuation: nothing through Wed 9 Dec changes; its first postcard is **Thu 10 Dec** (*Made a mess. Wish you were here.*).
+
+**Next, phased:** convert existing collections into contraption places one at a time, each reviewed (Bent Brass and Underground are the natural first candidates: curved rails and tunnels already behave like toy-track and chutes).
+
 ## 12. Converting a collection: the playbook
 
 1. **Read the mechanic first.** Choose a place whose everyday objects already behave like it (kickers → pop bumpers). If nothing fits, the place is wrong.
@@ -203,7 +232,7 @@ Shared details: a snowman on a far corner (looking the other way), a lost red mi
 
 ## 14. Open items
 
-- **Collection names vs place names: resolved.** A collection turned into one place is named exactly as that place is everywhere else: **XIII · Village** (formerly Under Glass) and **XIV · Arcade** (formerly Live Rubber), matching the label, stamp and postcard. Internal ids (`glass`, `rubber`), numerals, board numbers, saves, stamps and postcard history are unchanged; a test keeps place and collection names aligned for every future conversion. The mechanic subtitle suggested earlier was left out, to keep the Collection's design as it is. **Day Trips** keeps its name: it is three different places, not one. Unconverted collections keep their shop names. The share, search and install descriptions now say fifty-four pieces (they still said fifty-one), with a test against the real count.
+- **Collection names vs place names: resolved.** A collection turned into one place is named exactly as that place is everywhere else: **XIII · Village** (formerly Under Glass) and **XIV · Arcade** (formerly Live Rubber), matching the label, stamp and postcard. Internal ids (`glass`, `rubber`), numerals, board numbers, saves, stamps and postcard history are unchanged; a test keeps place and collection names aligned for every future conversion. The mechanic subtitle suggested earlier was left out, to keep the Collection's design as it is. **Day Trips** keeps its name: it is three different places, not one. Unconverted collections keep their shop names. The share, search and install descriptions now say fifty-seven pieces (fifty-four before the Playroom), with a test against the real count.
 
 ## 15. Next, after the Phase 3 review
 

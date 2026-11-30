@@ -2,7 +2,7 @@
 
 **A collection of impossible little shots.** One ball. One shot. One target.
 
-A browser precision puzzle from [HaveAnApp](https://haveanapp.com), set in a model shop after closing time. Fifty-four hand-built dioramas, in eighteen collections of three, sit on the bench under one warm desk lamp: most in their own timber with ivory ceramic and brass, and some already turned into places (see below). Pull back, let go, and watch: once the steel ball leaves, you can't touch it. It drops into the pocket or it doesn't.
+A browser precision puzzle from [HaveAnApp](https://haveanapp.com), set in a model shop after closing time. Fifty-seven hand-built dioramas, in nineteen collections of three, sit on the bench under one warm desk lamp: most in their own timber with ivory ceramic and brass, and some already turned into places (see below). Pull back, let go, and watch: once the steel ball leaves, you can't touch it. It drops into the pocket or it doesn't.
 
 ## After hours
 
@@ -18,10 +18,11 @@ The art direction (palette, type, moments and the shot list used for visual revi
 
 Boards are becoming **places**: miniature tabletop playgrounds, each a cutaway diorama with its own palette, props, sounds and words. The page becomes the place while you play it, and the shop cat comes along. The night shop (title, lamp, cat, lettering) stays the game's permanent identity. Direction, decisions and rules: [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md).
 
+- **The Playroom** (XIX, Nos. 55–57): the first contraptions. Bigger boards built from toys, where your one shot sets a machine going: buttons, dominoes, bells, a bat, level-crossing barriers and a marble run. Knock-On, Marble Run, Cause & Effect.
 - **Day Trips** (Nos. 52–54, from the title): The Boardwalk (seaside), Nowhere in Particular (desert), Blue Plate Special (diner).
 - **The Arcade** (formerly Live Rubber, Nos. 40–42): three tabletop pinball cabinets whose kickers are pop bumpers that swell and flash. Geometry, physics and numbers are unchanged.
 - **The Village** (the Winter Village, formerly Under Glass, Nos. 37–39): ice that's dark and fast, snow drifts that slow you, stone walls, street lamps and a curling target for a pocket, each board at a different hour. Geometry, physics and numbers are unchanged.
-- **The Workbench is a postcard:** each day's board is sent from a place (now including the Village), and the day's first sink earns its stamp. The Collection shows the week's stamps. Adding a place never changes an earlier day's postcard.
+- **The Workbench is a postcard:** each day's board is sent from a place (now including the Village and, from Thu 10 Dec, the Playroom), and the day's first sink earns its stamp. The Collection shows the week's stamps. Adding a place never changes an earlier day's postcard.
 - **Cosmetic balls** (Steel, Marble, Gumball, Moon) in the Collection; all roll the same.
 
 Every other collection is still in the shop, unchanged.
@@ -43,6 +44,7 @@ Keyboard: Enter on the title switches the lamp on; arrows aim (Shift for fine st
 - **Curved rails** (Bent Brass): arcs of brass to find a way into, or ride round; a ball gliding along a curve keeps its pace.
 - **Tunnels** (Underground): roll over an enamel mouth and the ball drops in, runs under the board, and comes out of the matching brass hood, heading the way the hood faces.
 - **The Grand Tour**: the last three pieces use everything in the shop.
+- **Contraptions** (the Playroom): one shot, then the machine. Roll over a **button** and it presses; knock a **domino** hard enough and the row goes; a **bell** rings when it's struck; a **bat** swings and hits whatever is in its way; a **barrier** lifts; a **chute** lifts the ball up its tower and rolls it down the track, faster if it came in faster. Each part passes the action on to the next. The whole machine runs inside the same deterministic solve as the ball, at release, so every board is still verified by the solver, and what you see move is exactly what the physics moved (`src/physics/machine.ts`).
 
 ## Naming and saves
 

@@ -9,6 +9,7 @@ import { FINISHES, type Finish } from './finishes'
 import { Cat, type Reaction } from './characters'
 import type { CollectionId } from '../levels/types'
 import { themeFor, type Theme } from '../themes'
+import type { MachineView } from '../themes/types'
 import { ballById, type BallId } from './balls'
 import { panelGeometry } from './kit'
 import { RAIL_TOP as DIORAMA_RAIL_TOP } from '../themes/diorama'
@@ -285,6 +286,8 @@ export class WorkshopRenderer {
   private sun: THREE.DirectionalLight
   private ground: THREE.Mesh
   private placeGlow: THREE.MeshStandardMaterial[] = []
+  /** The board's contraption, if it has one. */
+  private machine: MachineView | null = null
   private ballSkin: BallId = 'steel'
   private raycaster = new THREE.Raycaster()
   private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
@@ -609,6 +612,7 @@ export class WorkshopRenderer {
   /** Build the board for a level. Previous geometry is disposed. */
   setLevel(level: LevelDef) {
     this.level = level
+    this.machine = null
     for (const child of [...this.board.children]) {
       this.board.remove(child)
       disposeTree(child, this.keep)
@@ -1021,6 +1025,8 @@ export class WorkshopRenderer {
     this.sparks.count = 0
     const built = theme.build(level, this.board)
     this.placeGlow = built.glow
+    this.machine = built.machine ?? null
+    this.machine?.update(0, {})
     this.kickers = (built.kickers ?? []).map((k) => ({ ...k, pulse: 0, base: k.flash?.emissiveIntensity ?? 0 }))
     this.ground.position.y = -theme.look.depth - 0.06
 
@@ -1047,6 +1053,11 @@ export class WorkshopRenderer {
 
     this.setGhost(null)
     this.layout()
+  }
+
+  /** Pose the contraption at time t of a shot, given when each part went off (nothing fired: as built). */
+  setMachine(t: number, fired: Record<string, number>) {
+    this.machine?.update(t, fired)
   }
 
   /** Swap the ball's look. Size, weight and roll are unchanged. */

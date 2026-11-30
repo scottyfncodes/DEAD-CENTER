@@ -27,7 +27,9 @@ import {
   TUNNEL_TRANSIT,
   type Material,
 } from './constants'
-import { contact, type World } from './world'
+import { contact, type Collider, type World } from './world'
+import type { MachinePart } from '../levels/types'
+import { CHUTE_CARRY, GATE_CLEAR, gateLift, DOMINO_CLEAR, DOMINO_FALL, DOMINO_KNOCK, chuteTransit, doneAt, swingPose, thenList } from './machine'
 
 export type Outcome = 'sunk' | 'rest' | 'fell'
 
@@ -41,6 +43,10 @@ export type ShotEvent =
   | { t: number; kind: 'edge' }
   /** Dropped into a tunnel mouth at t; comes out of the far end `transit` seconds later. */
   | { t: number; kind: 'tunnel'; x1: number; y1: number; x2: number; y2: number; transit: number; speed: number }
+  /** A contraption part went off at t: a button pressed, a bell rung, a barrier lifted, a bat swung, a domino tipped. */
+  | { t: number; kind: 'machine'; id: string; part: MachinePart['kind'] }
+  /** Dropped into a chute's mouth at t; rides its track and rolls out of the far end `transit` seconds later. */
+  | { t: number; kind: 'chute'; id: string; transit: number; speed: number }
 
 export interface ShotResult {
   outcome: Outcome
@@ -61,9 +67,25 @@ export interface ShotResult {
    * distance from the pocket centre to its line of travel (0 = dead centre). Null otherwise.
    */
   entryOffset: number | null
+  /** When each contraption part went off (part id → seconds); parts that never did are absent. */
+  machine: Record<string, number>
 }
 
 const DEG = Math.PI / 180
+
+/** Put a part's collider where the part is at time t: a bat at its angle; a barrier, or a domino late in its fall, out of play. */
+function pose(p: MachinePart, c: Collider, t: number, firedAt: number | undefined): void {
+  if (p.kind === 'gate') c.off = gateLift(p, t, firedAt) >= GATE_CLEAR
+  else if (p.kind === 'bat' && c.kind === 'capsule') {
+    const { angle } = swingPose(p, t, firedAt)
+    c.bx = p.x + Math.cos(angle) * p.length
+    c.by = p.y + Math.sin(angle) * p.length
+    c.cx = (c.ax + c.bx) / 2
+    c.cy = (c.ay + c.by) / 2
+  } else if (p.kind === 'domino') {
+    c.off = firedAt !== undefined && t - firedAt >= DOMINO_FALL * DOMINO_CLEAR
+  }
+}
 
 export function launchVelocity(shot: Shot): { vx: number; vy: number } {
   const p = Math.max(0, Math.min(1, shot.power))
@@ -108,8 +130,55 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
   const maxSteps = Math.round(MAX_TIME / DT)
   let step = 0
 
+  // The contraption: every part starts where the level puts it (the world is shared between shots).
+  const machine = world.machine
+  const fired: Record<string, number> = {}
+  const byId = new Map<string, MachinePart>()
+  for (const p of machine) {
+    byId.set(p.id, p)
+    const c = world.parts.get(p.id)
+    if (c) {
+      pose(p, c, 0, undefined)
+      c.off = false
+    }
+  }
+  /** Parts waiting to go off, and when (kept in time order). */
+  const queue: Array<{ id: string; at: number }> = []
+  /** Until when something is still moving. */
+  let busyUntil = 0
+  const fire = (id: string, t: number) => {
+    const p = byId.get(id)
+    if (!p || fired[id] !== undefined) return
+    fired[id] = t
+    events.push({ t, kind: 'machine', id, part: p.kind })
+    const done = doneAt(p, t)
+    if (done > busyUntil) busyUntil = done
+    for (const n of thenList(p)) {
+      const at = done + n.delay
+      let i = queue.length
+      while (i > 0 && queue[i - 1].at > at) i--
+      queue.splice(i, 0, { id: n.id, at })
+    }
+  }
+  const moving = new Map<number, { p: MachinePart & { kind: 'bat' } }>()
+  for (const p of machine) {
+    const c = world.parts.get(p.id)
+    if (c && p.kind === 'bat') moving.set(c.id, { p })
+  }
+  const buttons = machine.filter((p): p is MachinePart & { kind: 'button' } => p.kind === 'button')
+  const chutes = machine.filter((p): p is MachinePart & { kind: 'chute' } => p.kind === 'chute')
+
   for (; step < maxSteps; step++) {
     const t = (step + 1) * DT
+
+    // The machine runs on its own clock, whatever the ball is doing.
+    if (machine.length) {
+      while (queue.length && queue[0].at <= t) fire(queue.shift()!.id, t)
+      for (const p of machine) {
+        const c = world.parts.get(p.id)
+        if (c) pose(p, c, t, fired[p.id])
+      }
+    }
 
     // Underground in a tunnel: the ball waits at the mouth (out of sight), then comes up at the far end.
     if (underground > 0) {
@@ -140,6 +209,29 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
         emerge = { x: tn.x2, y: tn.y2, vx: tn.ux * sp, vy: tn.uy * sp }
         underground = transitSteps
         dropped = true
+        break
+      }
+      vx += (tx / td) * TUNNEL_PULL * DT
+      vy += (ty / td) * TUNNEL_PULL * DT
+    }
+    // Chute mouths work like tunnel mouths, but the ride is longer and the exit can face anywhere.
+    for (let i = 0; i < chutes.length && !dropped; i++) {
+      const ch = chutes[i]
+      const tx = ch.x1 - x
+      const ty = ch.y1 - y
+      const td = Math.sqrt(tx * tx + ty * ty)
+      if (td >= TUNNEL_R) continue
+      if (td < TUNNEL_CAPTURE) {
+        const transit = chuteTransit(ch)
+        const a = ch.dir * DEG
+        const out = ch.speed + Math.sqrt(vx * vx + vy * vy) * CHUTE_CARRY
+        events.push({ t, kind: 'chute', id: ch.id, transit, speed: out })
+        x = ch.x1
+        y = ch.y1
+        emerge = { x: ch.x2, y: ch.y2, vx: Math.cos(a) * out, vy: Math.sin(a) * out }
+        underground = Math.round(transit / DT)
+        dropped = true
+        fire(ch.id, t)
         break
       }
       vx += (tx / td) * TUNNEL_PULL * DT
@@ -209,6 +301,7 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
       let bnx = 0
       let bny = 0
       for (let i = 0; i < colliders.length; i++) {
+        if (colliders[i].off) continue
         const c = contact(colliders[i], x, y, BALL_R)
         if (c && c.depth > bd) {
           bd = c.depth
@@ -222,6 +315,19 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
       const col = colliders[best]
       x += bnx * bd
       y += bny * bd
+      // A swinging part moves: the response works on the ball's speed relative to the surface it touches.
+      let ux = 0
+      let uy = 0
+      const mover = moving.get(col.id)
+      if (mover) {
+        const { omega } = swingPose(mover.p, t, fired[mover.p.id])
+        const cx = x - bnx * BALL_R - mover.p.x
+        const cy = y - bny * BALL_R - mover.p.y
+        ux = -omega * cy
+        uy = omega * cx
+      }
+      vx -= ux
+      vy -= uy
       const vn = vx * bnx + vy * bny
       if (vn < 0) {
         const m = MATERIALS[col.mat]
@@ -230,12 +336,14 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
         // Live rubber gives back at least its own kick, however gently the ball arrived.
         const out = m.kick ? Math.max(-vn * m.restitution, m.kick) : -vn * m.restitution
         // A ball riding round a curved rail touches it every step; only a real knock costs it grip there.
-        const grip = col.kind === 'arc' && -vn < ARC_GLIDE ? 1 : m.grip
+        // The same goes for a ball a slope holds against a contraption part (a barrier, a bat): it rolls along.
+        const grip = (col.kind === 'arc' || col.part) && -vn < ARC_GLIDE ? 1 : m.grip
         vx = tx * grip + bnx * out
         vy = ty * grip + bny * out
         const impact = -vn
         if (impact > IMPACT_THRESHOLD) {
           const prev = lastHit.get(col.id)
+          if (col.part && (byId.get(col.part)?.kind === 'bell' || (byId.get(col.part)?.kind === 'domino' && impact > DOMINO_KNOCK))) fire(col.part, t)
           if (prev === undefined || t - prev > 0.06) {
             contacts++
             const part: HitPart = col.kind === 'circle' ? (col.mat === 'rubber' ? 'kicker' : 'post') : col.kind === 'capsule' || col.kind === 'arc' ? 'bar' : col.mat === 'wood' ? 'rail' : 'block'
@@ -244,6 +352,14 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
           lastHit.set(col.id, t)
         }
       }
+      vx += ux
+      vy += uy
+    }
+
+    // Buttons: a ball rolling over one presses it.
+    for (let i = 0; i < buttons.length; i++) {
+      const b = buttons[i]
+      if (fired[b.id] === undefined && (x - b.x) * (x - b.x) + (y - b.y) * (y - b.y) < b.r * b.r) fire(b.id, t)
     }
 
     const d = Math.hypot(px - x, py - y)
@@ -269,6 +385,8 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
     if (sp < STOP_SPEED && d >= POCKET_R && (!onSlope || touched)) {
       vx = 0
       vy = 0
+      // The ball has stopped, but the machine has not: it may yet be set rolling again.
+      if (queue.length || t < busyUntil) continue
       break
     }
   }
@@ -286,5 +404,6 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
     closest,
     contacts,
     entryOffset: outcome === 'sunk' ? entryOffset : null,
+    machine: fired,
   }
 }
