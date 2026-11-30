@@ -202,5 +202,17 @@
  "the-grand-tour": {
   "angle": 54.16,
   "power": 0.28
+ },
+ "the-boardwalk": {
+  "angle": 117.045,
+  "power": 0.86
+ },
+ "nowhere-in-particular": {
+  "angle": 119.48,
+  "power": 0.88
+ },
+ "blue-plate-special": {
+  "angle": 63.72,
+  "power": 0.96
  }
 }

@@ -31,8 +31,11 @@ import { contact, type World } from './world'
 
 export type Outcome = 'sunk' | 'rest' | 'fell'
 
+/** What was hit, for look and sound only: rails are wood boxes, blocks ceramic boxes, posts and kickers circles, bars and curved rails thin brass. */
+export type HitPart = 'rail' | 'block' | 'post' | 'bar'
+
 export type ShotEvent =
-  | { t: number; kind: 'hit'; mat: Material; intensity: number; x: number; y: number }
+  | { t: number; kind: 'hit'; mat: Material; part: HitPart; intensity: number; x: number; y: number }
   | { t: number; kind: 'rim'; intensity: number; offset: number }
   | { t: number; kind: 'capture'; speed: number }
   | { t: number; kind: 'edge' }
@@ -235,7 +238,8 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
           const prev = lastHit.get(col.id)
           if (prev === undefined || t - prev > 0.06) {
             contacts++
-            events.push({ t, kind: 'hit', mat: col.mat, intensity: impact, x, y })
+            const part: HitPart = col.kind === 'circle' ? 'post' : col.kind === 'capsule' || col.kind === 'arc' ? 'bar' : col.mat === 'wood' ? 'rail' : 'block'
+            events.push({ t, kind: 'hit', mat: col.mat, part, intensity: impact, x, y })
           }
           lastHit.set(col.id, t)
         }

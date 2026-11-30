@@ -41,7 +41,8 @@ export interface DailyRecord {
 export interface SaveData {
   version: number
   pieces: Record<string, PieceRecord>
-  settings: { sound: boolean; ghost: boolean }
+  /** `ball` is a cosmetic ball id; an unknown id shows as steel. */
+  settings: { sound: boolean; ghost: boolean; ball: string }
   /** Last piece played, to reopen on return. */
   lastPiece: string | null
   /** The Workbench (daily) records, keyed by date. */
@@ -51,7 +52,7 @@ export interface SaveData {
 }
 
 export function emptySave(): SaveData {
-  return { version: SAVE_VERSION, pieces: {}, settings: { sound: true, ghost: true }, lastPiece: null, daily: {}, known: null }
+  return { version: SAVE_VERSION, pieces: {}, settings: { sound: true, ghost: true, ball: 'steel' }, lastPiece: null, daily: {}, known: null }
 }
 
 export function emptyPiece(): PieceRecord {
@@ -85,6 +86,7 @@ export function migrate(raw: unknown): SaveData {
   const s = r.settings && typeof r.settings === 'object' ? (r.settings as Record<string, unknown>) : {}
   out.settings.sound = s.sound !== false
   out.settings.ghost = s.ghost !== false
+  if (typeof s.ball === 'string' && /^[a-z]{1,16}$/.test(s.ball)) out.settings.ball = s.ball
   out.lastPiece = typeof r.lastPiece === 'string' ? r.lastPiece : null
   if (r.daily && typeof r.daily === 'object') {
     for (const [date, d] of Object.entries(r.daily as Record<string, Record<string, unknown>>)) {

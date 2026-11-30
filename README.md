@@ -14,6 +14,10 @@ A browser precision puzzle from [HaveAnApp](https://haveanapp.com), set in a mod
 
 The art direction (palette, type, moments and the shot list used for visual review) is in `art-direction/`.
 
+## Day Trips (a proposed direction)
+
+Three boards out of the shop, Nos. 52–54, reachable from **Day Trips** on the title: **The Boardwalk** (seaside), **Nowhere in Particular** (desert) and **Blue Plate Special** (diner). Each is a cutaway diorama of a place with its own palette, props, sounds and words; the page becomes the place while you play it, and the cat comes along. The Collection also offers four cosmetic balls. The proposal and its rules are in [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md); the 51 shop pieces are unchanged.
+
 ## Play
 
 Tap PLAY to switch the lamp on. Pull back from anywhere on the screen and let go. Pull length is power: the arrow grows and the ring round the ball fills as you pull. Move slowly to fine-tune the angle. After a miss, a faint graphite trace shows where the last shot went.
@@ -55,7 +59,8 @@ npm run e2e -- http://localhost:4173  # play every piece in Chromium (desktop + 
 | Levels | `src/levels/` | Pure data (`collection.ts`), validation, solution search and tolerance measurement (`validate.ts`). |
 | Rendering | `src/render/` | Three.js, orthographic tilted camera turned slightly off square. Every collection has its own lacquered timber (`finishes.ts`) with inlaid stringing and brass corner caps, on a painted plinth with a gilt line and a brass plate, on a dark workbench; procedural grain, baize, slope marquetry and brushed brass (no image files). One shadow-casting desk lamp (switchable, with a faint filament flicker), moonlight from the shop window, and reflections from the shop at night. The cat (`characters.ts`) is built from primitives. A brass burst when a ball drops. Idle motion stops with reduced motion. Handles resize, orientation and WebGL context loss. |
 | Input | `src/game/aim.ts` | Drag-back aiming with screen-to-board projection and a "steady hand" fine adjustment for slow movement. |
-| Audio | `src/audio/sound.ts` | Web Audio modal synthesis per material, rolling texture, the pocket clunk, the lamp switch, the shop clock, BONK and the cat. No audio files. Vibration only where the browser supports it. |
+| Places | `src/themes/` | The Day Trips: one file per place (palette, lighting, how each part is modelled and dressed, its sounds and words); `diorama.ts` holds the shared bones. Physics never reads a theme. |
+| Audio | `src/audio/sound.ts` | Web Audio modal synthesis per material (and per place: planks, rope, cactus, stool cushions, chrome), rolling texture, the pocket clunk, the lamp switch, the shop clock, BONK and the cat. No audio files. Vibration only where the browser supports it. |
 | Progress | `src/game/save.ts` | Versioned localStorage save with migration. First completions are kept separate from practice bests. |
 | Modes | `src/modes/workbench.ts` | Foundation for the daily Workbench (selection by date and records). The Range (endless) would generate levels and accept only those `validate.ts` can solve. |
 | Analytics | `src/analytics/pulse.ts` | HaveAnApp Pulse (`data-app="dead-center"`): page views plus `game_start`, `shot_launch`, `game_complete`. No coordinates or personal data. |

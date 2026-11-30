@@ -3,6 +3,7 @@ import { LEVELS } from '../src/levels/collection'
 import { worldFor } from '../src/levels/validate'
 import { simulate, type ShotResult } from '../src/physics/sim'
 import { BONK_COOLDOWN, POOLS, ShotVoice, classifyMiss } from '../src/game/voice'
+import { THEMES } from '../src/themes'
 
 const byId = (id: string) => LEVELS.find((l) => l.id === id)!
 const shoot = (id: string, angle: number, power: number) => simulate(worldFor(byId(id)), byId(id).ball, { angle, power }, { record: false })
@@ -75,3 +76,22 @@ describe('the caption reads the shot', () => {
     expect(classifyMiss(sunk, l.solution.power, null)).toBe('plain')
   })
 })
+
+describe('a place speaks for itself', () => {
+  it('a fall on the Boardwalk is lost at sea, every time; in the shop it is the shop\'s line, or nothing', () => {
+    // Gently through the gap in the right rail.
+    const r = shoot('the-boardwalk', 40, 0.5)
+    expect(r.outcome).toBe('fell')
+    const v = new ShotVoice(7)
+    v.reset(THEMES.seaside.lines)
+    for (let i = 0; i < 5; i++) {
+      const read = v.miss(r, 1, 0.5)
+      expect(read.kind).toBe('fall')
+      expect(THEMES.seaside.lines.fall).toContain(read.text)
+    }
+    v.reset()
+    const shop = v.miss(r, 1, 0.5)
+    expect(shop.text === null || POOLS.fall.includes(shop.text)).toBe(true)
+  })
+})
+

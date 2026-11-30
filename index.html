@@ -50,6 +50,7 @@
       <section class="label" aria-live="polite">
         <p class="label__meta"><span id="piece-no">No. 01</span><span class="sep" aria-hidden="true">·</span><span id="piece-collection">The Basics</span></p>
         <h1 class="label__name" id="piece-name">The Straightaway</h1>
+        <p class="label__tagline" id="piece-tagline" hidden></p>
         <p class="hint" id="hint" hidden>Pull back from anywhere, then let go.</p>
       </section>
 
@@ -68,6 +69,13 @@
         <div class="result__seal" aria-hidden="true">
           <svg viewBox="0 0 64 64"><circle class="ring" cx="32" cy="32" r="28"/><circle class="ring2" cx="32" cy="32" r="23"/></svg>
           <span id="result-count">1</span>
+        </div>
+        <div class="stamp" aria-hidden="true">
+          <div class="stamp__inner">
+            <span class="stamp__kicker">Sunk in</span>
+            <span class="stamp__count" id="stamp-count">1</span>
+            <span class="stamp__place" id="stamp-place"></span>
+          </div>
         </div>
         <div class="result__text">
           <p class="result__line" id="result-line">There it is.</p>
@@ -98,6 +106,7 @@
           <button class="title__play" id="btn-play" type="button"><span><b>Play</b><small id="title-next">Next up · No. 01 The Straightaway</small></span><i aria-hidden="true">→</i></button>
           <button class="title__row" id="btn-title-bench" type="button">Workbench <span id="title-bench">Tonight’s board</span></button>
           <button class="title__row" id="btn-title-collection" type="button">Collection <span id="title-progress">0 of 51 solved</span></button>
+          <button class="title__row title__row--trips" id="btn-title-trips" type="button">Day Trips <span>New · 3 places</span></button>
           <a class="title__credit" href="https://haveanapp.com/?utm_source=dead-center&amp;utm_medium=game&amp;utm_campaign=credit" target="_blank" rel="noopener">by HaveAnApp</a>
         </nav>
       </section>
@@ -122,6 +131,13 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
           </header>
+          <section class="balls" aria-labelledby="balls-title">
+            <div class="balls__head">
+              <h3 class="balls__title" id="balls-title">The Ball</h3>
+              <span class="balls__note" id="ball-note" aria-live="polite"></span>
+            </div>
+            <div class="balls__row" id="ball-list" role="radiogroup" aria-labelledby="balls-title"></div>
+          </section>
           <div id="collection-list"></div>
           <footer class="collection__foot">
             <img class="collection__logo" src="/brand/logo.svg" alt="DEAD CENTER" width="160" height="50" loading="lazy" />
