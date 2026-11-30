@@ -10,7 +10,7 @@ import type { PlaceLines } from '../game/voice'
  * odd remark. Physics never reads a theme; a theme never changes a collider.
  */
 
-export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade' | 'village' | 'playroom' | 'clocktower'
+export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade' | 'village' | 'playroom' | 'clocktower' | 'underground'
 
 /** The four kinds of thing a ball can hit. Each theme gives each one a look and a sound. */
 export type Part = HitPart
@@ -69,6 +69,8 @@ export interface PlanColours {
   /** Baize and glass panels, where a place shows them as something else (snow, ice). */
   felt?: string
   glass?: string
+  /** Colours pairing each tunnel's mouth with its exit, in order. */
+  tunnels?: string[]
   /** Slope panels, and the chevrons on them. */
   slope?: string
   chevron?: string

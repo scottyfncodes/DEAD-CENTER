@@ -291,9 +291,10 @@ export function lathe(pts: Array<[number, number]>, seg = 32) {
   )
 }
 
-/** The holes a level's contraption cuts in the board: its chute mouths. */
+/** The holes a place cuts in its board besides the pocket: tunnel mouths and chute mouths. */
 export function mouths(level: LevelDef): Array<{ x: number; y: number; r: number }> {
-  return (level.machine ?? []).flatMap((m) => (m.kind === 'chute' ? [{ x: m.x1, y: m.y1, r: TUNNEL_R }] : []))
+  const tunnels = (level.tunnels ?? []).map((t) => ({ x: t.x1, y: t.y1, r: TUNNEL_R }))
+  return tunnels.concat((level.machine ?? []).flatMap((m) => (m.kind === 'chute' ? [{ x: m.x1, y: m.y1, r: TUNNEL_R }] : [])))
 }
 
 /** A flat panel (felt, slope, glass) laid on the board, with the pocket (and any chute mouth) cut out where it overlaps. */
