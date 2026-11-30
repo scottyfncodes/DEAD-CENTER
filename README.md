@@ -46,7 +46,7 @@ Keyboard: Enter on the title switches the lamp on; arrows aim (Shift for fine st
 
 ## Naming and saves
 
-The game was called **DEAD CENTER** until December 2026. "Dead center" is still the name of the mastery mark (a ball dropped through the middle of the pocket) and of Board No. 12, and internal identifiers keep the old name so nothing that exists breaks: the save key (`deadcenter:save`), the `dead-center` analytics slug, `npm run dead-center`, the repository name and the Vercel project.
+The game was called **DEAD CENTER** until December 2026. "Dead center" is still the name of the mastery mark (a ball dropped through the middle of the pocket) and of Board No. 12, and internal identifiers keep the old name so nothing that exists breaks: the save key (`deadcenter:save`), the `dead-center` analytics slug, `npm run dead-center` and the Vercel project (`dead-center`). The GitHub repository is now `scottyfncodes/ONE-SHOT`; the old `DEAD-CENTER` address redirects to it.
 
 **The game lives at https://one-shot-haveanapp.vercel.app.** (`one-shot`, `oneshot` and `one-shot-game` on vercel.app belong to other teams. The address is one constant, `CANONICAL_HOST` in `src/carry.ts`.)
 
