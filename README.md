@@ -14,9 +14,16 @@ A browser precision puzzle from [HaveAnApp](https://haveanapp.com), set in a mod
 
 The art direction (palette, type, moments and the shot list used for visual review) is in `art-direction/`.
 
-## Day Trips (a proposed direction)
+## Places (the approved direction)
 
-Three boards out of the shop, Nos. 52–54, reachable from **Day Trips** on the title: **The Boardwalk** (seaside), **Nowhere in Particular** (desert) and **Blue Plate Special** (diner). Each is a cutaway diorama of a place with its own palette, props, sounds and words; the page becomes the place while you play it, and the cat comes along. The Collection also offers four cosmetic balls. The proposal and its rules are in [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md); the 51 shop pieces are unchanged.
+Boards are becoming **places**: miniature tabletop playgrounds, each a cutaway diorama with its own palette, props, sounds and words. The page becomes the place while you play it, and the shop cat comes along. The night shop (title, lamp, cat, lettering) stays the game's permanent identity. Direction, decisions and rules: [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md).
+
+- **Day Trips** (Nos. 52–54, from the title): The Boardwalk (seaside), Nowhere in Particular (desert), Blue Plate Special (diner).
+- **Live Rubber is the Arcade** (Nos. 40–42): three tabletop pinball cabinets whose kickers are pop bumpers that swell and flash. Geometry, physics and numbers are unchanged.
+- **The Workbench is a postcard:** each day's board is sent from a place, and the day's first sink earns its stamp. The Collection shows the week's stamps.
+- **Cosmetic balls** (Steel, Marble, Gumball, Moon) in the Collection; all roll the same.
+
+Every other collection is still in the shop, unchanged.
 
 ## Play
 

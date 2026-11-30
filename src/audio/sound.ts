@@ -10,11 +10,11 @@ import type { Material } from '../physics/constants'
 type Partial = [freq: number, decay: number, amp: number, glide?: number]
 
 /** A contact voice: the shop's materials, and the things the Day Trips are made of. */
-export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome'
+export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome' | 'bumper' | 'cabinet' | 'guide'
 /** Where a ball goes when it leaves the board. */
-export type FallId = 'linen' | 'splash' | 'sand'
+export type FallId = 'linen' | 'splash' | 'sand' | 'coin'
 /** The little completion note. */
-export type BellId = 'counter' | 'buoy' | 'chime' | 'service'
+export type BellId = 'counter' | 'buoy' | 'chime' | 'service' | 'replay'
 
 interface Voice {
   partials: Partial[]
@@ -142,6 +142,35 @@ const VOICES: Record<VoiceId, Voice> = {
       [8200, 0.07, 0.15],
     ],
     click: { type: 'highpass', f: 4000, dur: 0.008, amp: 0.3 },
+  },
+  // Arcade: a pop bumper fires (a solenoid thunk under a bright little bell), a wooden cabinet
+  // knocks with a rattle of glass, and a plywood guide wall just goes tock.
+  bumper: {
+    partials: [
+      [88, 0.08, 1, 0.7],
+      [176, 0.05, 0.45, 0.7],
+      [1568, 0.26, 0.3],
+      [3951, 0.12, 0.08],
+    ],
+    click: { type: 'lowpass', f: 2600, dur: 0.02, amp: 0.85 },
+  },
+  cabinet: {
+    partials: [
+      [142, 0.08, 1],
+      [318, 0.05, 0.42],
+      [2240, 0.03, 0.14],
+    ],
+    click: { type: 'bandpass', f: 3200, dur: 0.03, amp: 0.4 },
+    glide: 0.1,
+  },
+  guide: {
+    partials: [
+      [262, 0.05, 1],
+      [611, 0.03, 0.36],
+      [1480, 0.015, 0.14],
+    ],
+    click: { type: 'lowpass', f: 1700, dur: 0.014, amp: 0.55 },
+    glide: 0.06,
   },
 }
 
@@ -371,6 +400,15 @@ export class Sound {
           this.partial(ctx, at + i * 0.075, f * 2.4, 0.18, 0.008, m)
         })
         break
+      case 'replay':
+        // The knocker (a replay, in the old machines), then three rising chime notes.
+        this.partial(ctx, at, 70, 0.07, 0.3, m, 0.5)
+        this.burst(ctx, at, 'lowpass', 900, 0.04, 0.3)
+        ;[1046.5, 1318.5, 1568].forEach((f, i) => {
+          this.partial(ctx, at + 0.16 + i * 0.11, f, 0.5, 0.045, m)
+          this.partial(ctx, at + 0.16 + i * 0.11, f * 2.76, 0.2, 0.012, m)
+        })
+        break
       case 'service':
         // Ding. Order up.
         this.partial(ctx, at, 2349, 0.7, 0.07, m)
@@ -394,6 +432,15 @@ export class Sound {
       this.burst(ctx, at + 0.02, 'lowpass', 500, 0.12, 0.12)
       for (let i = 0; i < 4; i++) this.partial(ctx, at + 0.12 + i * 0.07 + Math.random() * 0.04, 1400 + Math.random() * 1600, 0.02, 0.03, m, -0.4)
       this.vibrate(10)
+      return
+    }
+    if (kind === 'coin') {
+      // Into the coin box: a few bright clinks, each a little lower, and a dull settle.
+      ;[0, 0.07, 0.12, 0.155].forEach((dt, i) => {
+        this.partial(ctx, at + dt, 4200 - i * 420, 0.03, 0.05 - i * 0.008, m)
+        this.partial(ctx, at + dt, 6100 - i * 500, 0.02, 0.02, m)
+      })
+      this.partial(ctx, at + 0.2, 160, 0.05, 0.1, m, 0.2)
       return
     }
     if (kind === 'sand') {

@@ -10,6 +10,7 @@ import { Cat, type Reaction } from './characters'
 import type { CollectionId } from '../levels/types'
 import { themeFor, type Theme } from '../themes'
 import { ballById, type BallId } from './balls'
+import { panelGeometry } from './kit'
 import { RAIL_TOP as DIORAMA_RAIL_TOP } from '../themes/diorama'
 
 /** Heights in world units (y is up; board y maps to world -z). */
@@ -77,44 +78,7 @@ function disposeTree(root: THREE.Object3D, keep: Set<THREE.Material>) {
   })
 }
 
-/** Board-space rectangle (centre, size). */
-interface Panel {
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
 /** A flat panel lying on the board, with a hole cut where it covers the pocket; UVs run 0..1 across the panel. */
-function panelGeometry(p: Panel, pocket: { x: number; y: number }, holeR: number, tile = 0): THREE.BufferGeometry {
-  const x0 = p.x - p.w / 2
-  const y0 = p.y - p.h / 2
-  const shape = new THREE.Shape()
-  shape.moveTo(x0, y0)
-  shape.lineTo(x0 + p.w, y0)
-  shape.lineTo(x0 + p.w, y0 + p.h)
-  shape.lineTo(x0, y0 + p.h)
-  shape.closePath()
-  const dx = Math.max(x0 - pocket.x, 0, pocket.x - (x0 + p.w))
-  const dy = Math.max(y0 - pocket.y, 0, pocket.y - (y0 + p.h))
-  if (dx * dx + dy * dy < holeR * holeR) {
-    const hole = new THREE.Path()
-    hole.absarc(pocket.x, pocket.y, holeR, 0, Math.PI * 2, true)
-    shape.holes.push(hole)
-  }
-  const geo = new THREE.ShapeGeometry(shape, 48)
-  const pos = geo.getAttribute('position') as THREE.BufferAttribute
-  const uv = new Float32Array(pos.count * 2)
-  for (let i = 0; i < pos.count; i++) {
-    // Either 0..1 across the panel, or tiled every `tile` units (for a repeating texture like felt).
-    uv[i * 2] = (pos.getX(i) - x0) / (tile || p.w)
-    uv[i * 2 + 1] = (pos.getY(i) - y0) / (tile || p.h)
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
-  // Shape space is board space (x, y); lay it on the board: board y maps to world -z.
-  geo.rotateX(-Math.PI / 2)
-  return geo
-}
 
 /** Remove the given intervals from [a, b]; returns what is left. */
 function subtract(a: number, b: number, cuts: Array<[number, number]>): Array<[number, number]> {
@@ -301,7 +265,7 @@ export class WorkshopRenderer {
     rubber: THREE.MeshStandardMaterial
   }
   /** Kicker rings on the current board, and how much each is still swelling from its last kick (0..1). */
-  private kickers: Array<{ x: number; y: number; ring: THREE.Mesh; pulse: number }> = []
+  private kickers: Array<{ x: number; y: number; ring: THREE.Object3D; pulse: number; flash?: THREE.MeshStandardMaterial; base?: number }> = []
   /** Lacquered timber per collection, made on first use and kept. */
   private finishes = new Map<CollectionId, { field: THREE.MeshPhysicalMaterial; rail: THREE.MeshPhysicalMaterial; stringing: THREE.MeshStandardMaterial }>()
   /** Materials shared across levels: never disposed when a board is rebuilt. */
@@ -601,6 +565,9 @@ export class WorkshopRenderer {
       k.pulse = Math.max(0, k.pulse - dt / 0.28)
       const s = 1 + Math.sin(k.pulse * Math.PI) * 0.16
       k.ring.scale.set(s, s, 1 + (s - 1) * 1.6)
+      // A place's kicker may carry a light: it flashes with the kick (an arcade bumper's lamp).
+      // It pops on at the hit and fades with the swell, like a bumper lamp.
+      if (k.flash) k.flash.emissiveIntensity = (k.base ?? 0) + Math.sqrt(k.pulse) * 2.6
     }
     this.stepGlide(dt)
     if (this.introT < 1) {
@@ -1012,6 +979,8 @@ export class WorkshopRenderer {
       ripple.blending = THREE.AdditiveBlending
       sparks.color.setHex(0xffe1a0)
       sparks.blending = THREE.AdditiveBlending
+      ;(this.ghost.material as THREE.MeshBasicMaterial).color.setHex(PALETTE.ink)
+      ;(this.ghostEnd.material as THREE.MeshBasicMaterial).color.setHex(PALETTE.ink)
       this.placeGlow = []
       return
     }
@@ -1028,6 +997,9 @@ export class WorkshopRenderer {
     shadow.color.setHex(look.shadow[0])
     shadow.opacity = look.shadow[1]
     // On a bright board an additive glow vanishes: the ripple and the glints take the place's accent instead.
+    // The previous-shot trace in the place's own ink, so it reads on a dark playfield as well as a pale one.
+    ;(this.ghost.material as THREE.MeshBasicMaterial).color.setHex(look.ghost)
+    ;(this.ghostEnd.material as THREE.MeshBasicMaterial).color.setHex(look.ghost)
     ripple.color.setHex(look.ripple)
     ripple.blending = THREE.NormalBlending
     sparks.color.setHex(look.ripple)
@@ -1047,7 +1019,9 @@ export class WorkshopRenderer {
     this.burstAt = -1
     this.ripple.visible = false
     this.sparks.count = 0
-    this.placeGlow = theme.build(level, this.board).glow
+    const built = theme.build(level, this.board)
+    this.placeGlow = built.glow
+    this.kickers = (built.kickers ?? []).map((k) => ({ ...k, pulse: 0, base: k.flash?.emissiveIntensity ?? 0 }))
     this.ground.position.y = -theme.look.depth - 0.06
 
     // The cat: asleep on the near-left corner of the rail, a visitor from the shop.
@@ -1163,6 +1137,11 @@ export class WorkshopRenderer {
       }
     }
     if (best && bd < 3) best.pulse = this.still ? 0 : 1
+  }
+
+  /** Each kicker's swell (0..1) and, where it has one, its lamp's brightness: for the test hooks. */
+  kickerState() {
+    return this.kickers.map((k) => ({ pulse: k.pulse, light: k.flash?.emissiveIntensity ?? null }))
   }
 
   /** Freeze all idle motion (reduced motion). Reactions still pose, without animating. */

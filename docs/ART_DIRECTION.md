@@ -1,8 +1,22 @@
-# Dead Center: Art Direction Reset
+# Dead Center: Art Direction
 
 **Miniature tabletop playgrounds.** Every board is a little slice of a place, cut out like a diorama: part marble run, part retro arcade toy, part museum model. Same ball, same physics, a different world each time.
 
-This proposes the identity, explains the system behind it, and sets the rules for building more. The three **Day Trips** (Nos. 52–54) are the proof. The 51 shop pieces are unchanged until the direction is approved.
+## Status: approved
+
+The direction is **approved** (Phase 1). These decisions are settled:
+
+| Decision | |
+|---|---|
+| **Miniature tabletop playgrounds** | The identity for every board. |
+| **The page becomes the place** | While you play a place, its backdrop, inks and accent replace the shop's night. Kept. |
+| **The night shop is permanent** | The shop, the lamp, the cat and the lettering (Big Shoulders, Space Mono) are the game's permanent identity: the title, the Collection, and every board not yet converted. The cat visits every place. |
+| **Day Trips stay Nos. 52–54** | The Boardwalk, Nowhere in Particular, Blue Plate Special. |
+| **The Workbench is a postcard** | One place a day; the day's first sink earns that place's stamp; the Collection shows the week's stamps. |
+| **Cosmetic balls are only cosmetic** | Steel, Marble, Gumball, Moon: same size, weight and roll. |
+| **Nothing that plays changes** | Converting a collection never changes its geometry, physics, difficulty, numbering, progression or saves. Tests pin all of it. |
+
+**Phase 2** (this release) converts the first shop collection, **Live Rubber → the Arcade** (Nos. 40–42), and completes the **Workbench postcard**, so the direction can be judged as a system. The other collections convert only after that review.
 
 ---
 
@@ -77,15 +91,61 @@ Four looks, one ball, chosen at the top of the Collection: **Steel** (*The origi
 
 All three are verified on the unchanged physics, meet the same tolerance floor as every other piece, and have stored dead-center shots. Reach them from **Day Trips** on the title, or the end of the Collection.
 
-## 9. How it is built
+## 9. Phase 2: Live Rubber becomes the Arcade
+
+Live Rubber is three boards about one mechanic: kickers, brass posts in live rubber that return a ball at kick speed however gently it arrives. That mechanic already *is* a pop bumper, so the place chose itself: **three tabletop pinball cabinets in an arcade.**
+
+**Things show what they do.**
+- **Kickers are pop bumpers.** A ring of bright live rubber (it swells on a hit) under a lit cap with a star (it pops on toward white and fades). Of everything on the board, only these glow. You can see which things fight back.
+- **Blocks are plywood guide walls with a chrome cap.** Matte, pale, plainly wooden: nothing about them suggests bounce. They sound like plywood (*tock*).
+- **Rails are the cabinet**, glossy and painted, with chrome side armour along the top, and they knock like a hollow cabinet.
+- **The open back of The Trampoline** is a real gap in the cabinet's rail, cut through to the cabinet's layers. Going over it costs you a coin (*clink*): "Insert coin."
+- **The printed playfield points at the pocket.** Rays fan out from the target and a dashed halo is printed under each bumper. The print stays low-contrast, so it never competes with the ball.
+
+**Each board is its own cabinet** with the same construction: distinct silhouette, colour and print.
+
+| No. | Board | Cabinet | Playfield | Line at the door |
+|---|---|---|---|---|
+| 40 | Mind the Gap | Cherry and cream | Night sky, yellow bumpers | *Do not tap the glass.* |
+| 41 | Pinball | Teal and chrome | Orange sunburst, coral bumpers | *Flippers sold separately.* |
+| 42 | The Trampoline | Mustard with a black trim | Violet, aqua bumpers | *Bumpers may be livelier than they appear.* |
+
+**Dressing and dry humour:** a lit backbox marquee on the far rail with score reels at 000000 and an unlit TILT lamp; a coin door on the cut face (25¢ 25¢, FREE PLAY); a stack of quarters nobody needs; a soda with a bendy straw; SKILL SHOT · 0 PTS printed by the ball. The carpet behind is the arcade's, confetti that hides every spill since 1987.
+
+**Sound:** bumpers fire (a solenoid thunk under a small bell), the cabinet knocks, guide walls tock, a ball off the back drops a coin, and a sink knocks for a replay and chimes. **Words:** "Free play tonight.", "Multiball. Of one.", "Tilt.", "High score's still 000000."
+
+## 10. The Workbench postcard
+
+The daily board is a **postcard from a place**: seaside, desert, diner and arcade in turn (`POSTCARD_PLACES`). The board itself (its geometry and its verified shot) is never touched; only where it is, and what's written on the back, changes.
+
+- **The board** is dressed in the day's place, including baize (drifted sand, scrub, a cherry rug, arcade carpet) and slopes (chevrons washed in the place's light). The label reads *The Workbench · Thu 3 Dec · Arcade*, and the back of the card says *Lost a quarter. Wish you were here.*
+- **The stamp:** the day's first sink, on the day, earns that place's stamp. The result card says so: *An Arcade stamp for Thu 3 Dec.*
+- **The Collection's postcard:** the picture side is today's place (*Greetings from the Arcade*); the back holds the board, today's result, and **the week**: seven small perforated stamps, Monday to Sunday, each in its day's place colour, numbered with the attempts it took. Today is tinted, missed days stay blank, days to come are faint.
+- **The title** reads *Workbench · Today's postcard · Arcade*, or *Arcade stamp · sunk in 1* once it's earned.
+
+No new save data: the place comes from the date, and the stamps from the daily records that were already kept.
+
+## 11. Converting a collection: the playbook
+
+1. **Read the mechanic first.** Choose a place whose everyday objects already behave like it (kickers → pop bumpers). If nothing fits, the place is wrong.
+2. **Give each part one honest look:** the thing that kicks looks lively and lit; the thing that's dead looks matte and still; the thing that's open is a real gap.
+3. **Same construction, different object per board:** the cutaway block, rails, bullseye and plate stay; colour, print and props change per board.
+4. **Every part sounds like its object;** the fall and the bell belong to the place.
+5. **Pin the geometry, numbers and shots in tests before touching the look.**
+6. **Check it on a phone,** in motion, including a hit, a sink and a miss.
+
+## 12. How it is built
 
 - `src/themes/`: one file per place. A theme supplies its palette, lighting, plan colours, sounds, words and a `build()` that draws the board. Physics never reads a theme.
 - `src/themes/diorama.ts`: the shared bones (cutaway block, rails on their own slices of ground, the bullseye, the name plate). This keeps the family together.
 - `src/render/kit.ts`: modelling and procedural-texture helpers (strata, signs, lathe profiles). Everything is generated in code: no image files, nothing to licence.
 - `src/render/scene.ts`: a board with a theme is built by its place, in daylight; any other board is built as before, in the shop. Switching restores the lamp, desk, plinth and tone mapping exactly.
 
-## 10. Next, once approved
+- `src/themes/arcade.ts`: the Arcade. Each board's cabinet (`CABINETS`); a pop bumper hands the renderer its ring and lamp, so a hit makes it swell and flash.
+- `src/modes/workbench.ts`: `placeFor(date)`, `POSTCARD_LINES`, `weekOf(date)`.
 
-1. **Re-home the shop's collections into places**, keeping their mechanics: Live Rubber becomes an **Arcade Toy** (pinball bumpers, neon rails, real bumper sounds); Baize a **Miniature Garden** (lawn felt, flowerpot posts, hose bars); Under Glass a **Snowy Village** (ice panels, snowman posts, ski bars); Underground a **Subway** (tunnel mouths as station entrances). The Workshop stays as one deliberate place among many.
-2. **The Workbench as Today's Postcard:** one place a day, one stamp, a row of stamps for the week.
-3. **Ambient beds per place** (surf, wind, diner murmur), very low and off by default.
+## 13. Next, after the Phase 2 review
+
+1. **Convert the remaining collections, by mechanic:** Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); Under Glass → a **snowy village** (frozen ponds that barely slow you, snowman posts); On the Tilt → a **ski slope**; Bent Brass → a **marble run**; Underground → a **subway** (tunnel mouths as station entrances). The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
+2. **More postcard places** as collections convert, so the week stays varied.
+3. **Ambient beds per place** (surf, wind, diner murmur, arcade hum), very low and off by default.

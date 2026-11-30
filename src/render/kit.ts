@@ -284,3 +284,34 @@ export function lathe(pts: Array<[number, number]>, seg = 32) {
     seg,
   )
 }
+
+/** A flat panel (felt, slope, glass) laid on the board, with the pocket cut out where it overlaps. */
+export function panelGeometry(p: { x: number; y: number; w: number; h: number }, pocket: { x: number; y: number }, holeR: number, tile = 0): THREE.BufferGeometry {
+  const x0 = p.x - p.w / 2
+  const y0 = p.y - p.h / 2
+  const shape = new THREE.Shape()
+  shape.moveTo(x0, y0)
+  shape.lineTo(x0 + p.w, y0)
+  shape.lineTo(x0 + p.w, y0 + p.h)
+  shape.lineTo(x0, y0 + p.h)
+  shape.closePath()
+  const dx = Math.max(x0 - pocket.x, 0, pocket.x - (x0 + p.w))
+  const dy = Math.max(y0 - pocket.y, 0, pocket.y - (y0 + p.h))
+  if (dx * dx + dy * dy < holeR * holeR) {
+    const hole = new THREE.Path()
+    hole.absarc(pocket.x, pocket.y, holeR, 0, Math.PI * 2, true)
+    shape.holes.push(hole)
+  }
+  const geo = new THREE.ShapeGeometry(shape, 48)
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute
+  const uv = new Float32Array(pos.count * 2)
+  for (let i = 0; i < pos.count; i++) {
+    // Either 0..1 across the panel, or tiled every `tile` units (for a repeating texture like felt).
+    uv[i * 2] = (pos.getX(i) - x0) / (tile || p.w)
+    uv[i * 2 + 1] = (pos.getY(i) - y0) / (tile || p.h)
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+  // Shape space is board space (x, y); lay it on the board: board y maps to world -z.
+  geo.rotateX(-Math.PI / 2)
+  return geo
+}

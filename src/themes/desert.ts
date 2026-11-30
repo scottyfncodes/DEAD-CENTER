@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { LevelDef } from '../levels/types'
 import { boxUV, canvasTexture, lathe, paint, put, rng, roundedBox, signTexture, strataTexture, w3 } from '../render/kit'
-import { barCylinder, corners, DEPTH, diorama, HEADROOM, MARGIN, RAIL_TOP } from './diorama'
+import { feltTexture } from '../render/textures'
+import { barCylinder, barPosts, corners, DEPTH, diorama, HEADROOM, MARGIN, RAIL_TOP } from './diorama'
 import type { Theme } from './types'
 
 /**
@@ -79,6 +80,9 @@ function build(level: LevelDef, g: THREE.Group) {
     strata,
     rail,
     pocket: { rings: [[0xfdf1de, 0.16], [0xd0553a, 0.13], [0xfdf1de, 0.08], [0xd0553a, 0.05]], rim, cup: 0x3a1c12, cupFloor: 0x2c140c },
+    // Baize panels are a patch of loose scrub sand; slopes keep their chevrons in this place's light.
+    felt: paint(0xffffff, 0.95, { map: feltTexture(256, [178, 112, 68]) }),
+    slopeTint: 0xffd6a6,
     plate: { bg: '#fdf1de', ink: '#4a2418', border: '#d0553a' },
   })
 
@@ -138,7 +142,10 @@ function build(level: LevelDef, g: THREE.Group) {
 
   // Ranch fence rails, if a desert board ever needs a bar.
   const fence = paint(0x9c7453, 0.9)
-  for (const s of level.bars ?? []) g.add(barCylinder(s, 0.6, fence))
+  for (const s of level.bars ?? []) {
+    g.add(barCylinder(s, 0.6, fence))
+    barPosts(g, s, 0.6, fence)
+  }
 
   dress(level, g, rail)
   return { glow: [rim] }
@@ -250,7 +257,7 @@ export const desert: Theme = {
   },
   plan: { floor: '#efc48d', rail: '#cf7a4f', block: '#c66844', post: '#6f9a52', bar: '#9c7453', ring: '#d0553a', hole: '#3a1c12' },
   build,
-  sound: { voices: { rail: 'adobe', block: 'sandstone', post: 'cactus', bar: 'plank' }, fall: 'sand', bell: 'chime' },
+  sound: { voices: { rail: 'adobe', block: 'sandstone', post: 'cactus', kicker: 'rubber', bar: 'plank' }, fall: 'sand', bell: 'chime' },
   lines: {
     first: ['Hot one. Pull back, let go.'],
     hello: ['Hot one.', 'Nobody about. Go on, then.', 'Mind the cacti.'],

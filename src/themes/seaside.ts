@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { LevelDef } from '../levels/types'
 import { canvasTexture, lathe, paint, put, rng, roundedBox, signTexture, strataTexture, w3 } from '../render/kit'
-import { barCylinder, corners, DEPTH, diorama, HEADROOM, MARGIN, RAIL_TOP } from './diorama'
+import { feltTexture } from '../render/textures'
+import { barCylinder, barPosts, corners, DEPTH, diorama, HEADROOM, MARGIN, RAIL_TOP } from './diorama'
 import type { Theme } from './types'
 
 /**
@@ -102,6 +103,9 @@ function build(level: LevelDef, g: THREE.Group) {
     strata,
     rail,
     pocket: { rings: [[C.coral, 0.16], [C.cream, 0.13], [C.coral, 0.07]], rim, cup: 0x123447, cupFloor: 0x0f2c3c },
+    // Baize panels are drifted sand on the planks; slopes keep their chevrons in this place's light.
+    felt: paint(0xffffff, 0.95, { map: feltTexture(256, [224, 199, 150]) }),
+    slopeTint: 0xd6eef0,
     plate: { bg: '#fbf6ea', ink: '#1d3b52', border: '#e8553e' },
   })
 
@@ -135,7 +139,10 @@ function build(level: LevelDef, g: THREE.Group) {
     }
   }
   // Ropes between them: taut, slightly bouncy.
-  for (const s of level.bars ?? []) g.add(barCylinder(s, 0.71, ropeMat))
+  for (const s of level.bars ?? []) {
+    g.add(barCylinder(s, 0.71, ropeMat))
+    barPosts(g, s, 0.71, wood)
+  }
   // Beach huts, if a seaside board ever needs a block.
   const hut = paint(0xffffff, 0.6, { map: stripes() })
   for (const b of level.blocks ?? []) {
@@ -290,7 +297,7 @@ export const seaside: Theme = {
   },
   plan: { floor: '#dcc39a', rail: '#f6f1e4', block: '#e8553e', post: '#8d6c4f', bar: '#d8b47c', ring: '#e8553e', hole: '#123447' },
   build,
-  sound: { voices: { rail: 'plank', block: 'plank', post: 'piling', bar: 'rope' }, fall: 'splash', bell: 'buoy' },
+  sound: { voices: { rail: 'plank', block: 'plank', post: 'piling', kicker: 'rubber', bar: 'rope' }, fall: 'splash', bell: 'buoy' },
   lines: {
     first: ['Sea air. Pull back, let go.'],
     hello: ['Sea air.', 'Tide’s out. Mind the gaps.', 'Lovely day for it.'],

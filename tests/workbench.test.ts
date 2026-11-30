@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import boards from '../src/modes/workbench-boards.json'
-import { boardFor, dayLabel, dayNumber, streak } from '../src/modes/workbench'
+import { POSTCARD_LINES, POSTCARD_PLACES, boardFor, dayLabel, dayNumber, placeFor, streak, weekOf } from '../src/modes/workbench'
+import { THEMES } from '../src/themes'
 import { runShot, structuralProblems, tolerance } from '../src/levels/validate'
 import { emptySave } from '../src/game/save'
 import { parseShot } from '../src/game/share'
@@ -43,6 +44,31 @@ describe('the Workbench', () => {
     expect(wrapped.name).toBe('Workbench No. 4')
     expect(wrapped.pocket).toEqual(stock[0].pocket)
     expect(wrapped.id).toBe('workbench-2026-11-25')
+  })
+
+  it('sends each day\'s board as a postcard from a place, in turn, without touching the board', () => {
+    expect(placeFor('2026-11-22')).toBe('seaside')
+    expect(POSTCARD_PLACES.map((_, i) => placeFor(`2026-11-${22 + i}`))).toEqual([...POSTCARD_PLACES])
+    expect(placeFor('2026-11-26')).toBe('seaside')
+    for (const p of POSTCARD_PLACES) {
+      expect(THEMES[p]).toBeTruthy()
+      expect(POSTCARD_LINES[p]).toMatch(/Wish you were here\.$/)
+    }
+    const card = boardFor('2026-11-25', stock)
+    expect(card.theme).toBe('arcade')
+    expect(card.tagline).toBe(POSTCARD_LINES.arcade)
+    // Same board, same verified shot: only the place changes.
+    const base = stock[3]
+    expect(card.solution).toEqual(base.solution)
+    expect({ ...card, id: base.id, name: base.name, collection: base.collection, theme: undefined, tagline: undefined }).toEqual({ ...base, theme: undefined, tagline: undefined })
+  })
+
+  it('lays out the week for the stamps, Monday to Sunday', () => {
+    expect(weekOf('2026-12-03')).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'])
+    expect(weekOf('2026-11-30')[0]).toBe('2026-11-30')
+    expect(weekOf('2026-12-06')[6]).toBe('2026-12-06')
+    // Across a month and a year.
+    expect(weekOf('2027-01-01')).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'])
   })
 
   it('counts a streak of days sunk, ending today or yesterday', () => {

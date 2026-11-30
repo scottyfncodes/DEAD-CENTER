@@ -34,12 +34,35 @@ describe('the Collection', () => {
       expect(themeFor(l)).toBe(THEMES[l.theme!])
       expect(l.tagline).toBeTruthy()
     }
-    for (const l of LEVELS.filter((x) => x.collection !== 'trips')) expect(themeFor(l)).toBeNull()
+    // Live Rubber is the first shop collection converted into a place; the rest are still in the shop.
+    for (const l of LEVELS.filter((x) => x.collection !== 'trips' && x.collection !== 'rubber')) expect(themeFor(l)).toBeNull()
+  })
+
+  it('Live Rubber is the Arcade, with its numbers, boards and shots exactly as they were', () => {
+    const rubber = LEVELS.filter((l) => l.collection === 'rubber')
+    expect(rubber.map((l) => [l.number, l.id])).toEqual([
+      [40, 'mind-the-gap'],
+      [41, 'pinball'],
+      [42, 'the-trampoline'],
+    ])
+    for (const l of rubber) {
+      expect(l.theme).toBe('arcade')
+      expect(l.tagline).toBeTruthy()
+    }
+    // The geometry that shipped before the Arcade (any change here changes the puzzle).
+    const pinball = rubber[1]
+    expect(pinball.kickers).toEqual([
+      { x: 9.3, y: 15.75, r: 0.8 },
+      { x: 7.2, y: 18.95, r: 0.6 },
+    ])
+    expect(pinball.blocks).toEqual([{ x: 4.2, y: 12, w: 8.4, h: 0.9 }])
+    expect(pinball.solution).toEqual({ angle: 53.45, power: 0.566 })
+    expect(rubber[2].openings).toEqual([{ side: 'far', from: 5.6, to: 12 }])
   })
 
   it('every place gives each part a sound and the plan a colour, and speaks in its own words', () => {
     for (const t of Object.values(THEMES)) {
-      for (const part of ['rail', 'block', 'post', 'bar'] as const) expect(t.sound.voices[part]).toBeTruthy()
+      for (const part of ['rail', 'block', 'post', 'kicker', 'bar'] as const) expect(t.sound.voices[part]).toBeTruthy()
       for (const v of Object.values(t.plan)) expect(v).toMatch(/^#[0-9a-f]{6}$/i)
       expect(t.lines.first?.length).toBeTruthy()
     }
@@ -52,6 +75,8 @@ describe('the Collection', () => {
     }
     expect(part('the-boardwalk')).toEqual(['rail', 'rail'])
     expect(part('nowhere-in-particular')).toEqual(['rail', 'rail', 'block'])
+    // A kicker is its own part, so the Arcade's bumpers can fire and flash.
+    expect(part('pinball')).toContain('kicker')
   })
 
   it('every new mechanic is in play: glass, kickers, curved rails and tunnels', () => {
