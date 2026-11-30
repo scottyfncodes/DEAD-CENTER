@@ -35,6 +35,8 @@ export const FINISHES: Record<CollectionId, Finish> = {
   tunnels: { wood: 'burr walnut', field: [100, 66, 44], rail: [70, 46, 32], seed: 79, lines: 28, stringing: 0xe8d6a8 },
   // Day Trips are places, not timber (see src/themes); this entry only satisfies the record.
   trips: { wood: 'beech', field: [196, 150, 106], rail: [136, 98, 66], seed: 61, lines: 48, stringing: 0x5a3c24 },
+  // The Playroom is a place; this is only the fallback the shop would use.
+  toys: { wood: 'beech', field: [196, 150, 106], rail: [136, 98, 66], seed: 67, lines: 48, stringing: 0x5a3c24 },
   grand: { wood: 'amboyna', field: [142, 80, 50], rail: [92, 50, 34], seed: 83, lines: 42, stringing: 0xd9b46a },
   workbench: { wood: 'beech', field: [196, 150, 106], rail: [136, 98, 66], seed: 61, lines: 48, stringing: 0x5a3c24 },
 }

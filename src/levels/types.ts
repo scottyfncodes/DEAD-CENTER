@@ -26,6 +26,7 @@ export type CollectionId =
   | 'tunnels'
   | 'grand'
   | 'trips'
+  | 'toys'
   | 'workbench'
 
 export interface Vec2 {
@@ -126,7 +127,7 @@ export interface Tunnel {
 /**
  * Machinery: the moving parts of a contraption. You take one shot; the parts do the rest. Each part
  * acts once per shot, and `then` passes the action on: a part fires the parts it names when it has
- * done its job (a button as it is pressed, a domino as it lands, a gate or bat as its swing ends),
+ * done its job (a button as it is pressed, a domino as it lands, a barrier once it is up, a bat as its swing ends),
  * after any extra `delay` in seconds. Everything is deterministic, so every board stays verifiable.
  */
 export type Then = string | { id: string; delay: number }
@@ -154,17 +155,30 @@ export interface BellPart extends PartBase {
 }
 
 /**
- * A swinging arm on a pivot at (x, y), `length` long, at angle `from` (degrees, 0 = +x) until fired;
- * then it swings to `to` over `dur` seconds. A gate swings slowly out of the way; a bat swings fast
- * and hits whatever is in its path.
+ * A bat: an arm on a pivot at (x, y), `length` long, at angle `from` (degrees, 0 = +x) until fired;
+ * then it swings to `to` over `dur` seconds and hits whatever is in its path.
  */
 export interface SwingPart extends PartBase {
-  kind: 'gate' | 'bat'
+  kind: 'bat'
   x: number
   y: number
   length: number
   from: number
   to: number
+  dur?: number
+}
+
+/**
+ * A barrier, like a level crossing's: an arm on a post at (x, y), `length` long, pointing `dir`
+ * (degrees). It is a wall until fired; then it lifts over `dur` seconds, and the ball can pass under
+ * it once it is part of the way up.
+ */
+export interface GatePart extends PartBase {
+  kind: 'gate'
+  x: number
+  y: number
+  length: number
+  dir: number
   dur?: number
 }
 
@@ -178,7 +192,7 @@ export interface DominoPart extends PartBase {
 
 /**
  * A marble-run chute: a ball rolling over the mouth at (x1, y1) is lifted up a tower and rolls down a
- * raised track through `path` (board points, drawn only) to come out at (x2, y2) heading `dir` at `speed`.
+ * raised track through `path` (board points, drawn only) to come out at (x2, y2) heading `dir` at `speed`, plus a share of the pace it came in with (CHUTE_CARRY).
  */
 export interface ChutePart extends PartBase {
   kind: 'chute'
@@ -191,7 +205,7 @@ export interface ChutePart extends PartBase {
   speed: number
 }
 
-export type MachinePart = ButtonPart | BellPart | SwingPart | DominoPart | ChutePart
+export type MachinePart = ButtonPart | BellPart | SwingPart | GatePart | DominoPart | ChutePart
 
 export interface Shot {
   /** Degrees. */

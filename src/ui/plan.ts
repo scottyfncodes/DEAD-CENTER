@@ -1,5 +1,6 @@
 import { BAR_R, BALL_R, POCKET_R, RAIL_T, TUNNEL_R } from '../physics/constants'
 import { buildRails } from '../physics/world'
+import { BAT_R, DOMINO_HT, DOMINO_HW, GATE_R } from '../physics/machine'
 import type { LevelDef } from '../levels/types'
 import { themeFor } from '../themes'
 import type { PlanColours } from '../themes/types'
@@ -9,7 +10,7 @@ const SHOP: PlanColours = { floor: '#8a6246', rail: '#5f402b', block: '#efe8db',
 
 /**
  * A small top-down plan of a piece, drawn like an architect's sheet: walnut
- * board, ivory blocks, brass posts, glass, rubber, tunnels and the pocket. Used on the Collection.
+ * board, ivory blocks, brass posts, glass, rubber, tunnels, contraptions and the pocket. Used on the Collection.
  */
 export function planSVG(level: LevelDef): string {
   const place = themeFor(level)
@@ -90,6 +91,28 @@ export function planSVG(level: LevelDef): string {
   }
   for (const p of level.posts ?? []) {
     parts.push(`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r}" fill="${c.post}" stroke="rgba(0,0,0,0.25)" stroke-width="0.1"/>`)
+  }
+  // Contraptions, as they stand before the shot: a chute's run dotted from mouth to exit, barriers and
+  // bats closed, dominoes standing, buttons and bells.
+  const ink = 'rgba(0,0,0,0.3)'
+  for (const m of level.machine ?? []) {
+    if (m.kind === 'chute') {
+      const pts = [{ x: m.x1, y: m.y1 }, ...m.path, { x: m.x2, y: m.y2 }].map((q) => `${X(q.x)},${Y(q.y)}`).join(' ')
+      parts.push(`<polyline points="${pts}" fill="none" stroke="${c.chute ?? '#4a72b8'}" stroke-width="0.32" stroke-dasharray="0.5 0.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`)
+      parts.push(`<circle cx="${X(m.x1)}" cy="${Y(m.y1)}" r="${TUNNEL_R}" fill="${c.hole}" stroke="${c.chute ?? '#4a72b8'}" stroke-width="0.2"/>`)
+    } else if (m.kind === 'gate' || m.kind === 'bat') {
+      const a = ((m.kind === 'gate' ? m.dir : m.from) * Math.PI) / 180
+      const r = m.kind === 'bat' ? BAT_R : GATE_R
+      parts.push(`<line x1="${X(m.x)}" y1="${Y(m.y)}" x2="${X(m.x + Math.cos(a) * m.length)}" y2="${Y(m.y + Math.sin(a) * m.length)}" stroke="${m.kind === 'bat' ? (c.bat ?? '#3a6fc4') : (c.gate ?? '#d8402f')}" stroke-width="${r * 2}" stroke-linecap="round"/>`)
+      parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${r * 1.5}" fill="${c.rail}"/>`)
+    } else if (m.kind === 'domino') {
+      parts.push(`<rect x="${X(m.x - DOMINO_HT)}" y="${Y(m.y + DOMINO_HW)}" width="${DOMINO_HT * 2}" height="${DOMINO_HW * 2}" rx="0.06" fill="${c.domino ?? '#fbf7ee'}" stroke="${ink}" stroke-width="0.06" transform="rotate(${-m.fall} ${X(m.x)} ${Y(m.y)})"/>`)
+    } else if (m.kind === 'button') {
+      parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${m.r}" fill="${c.button ?? '#d8402f'}" stroke="${ink}" stroke-width="0.08"/>`)
+      parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${m.r * 0.55}" fill="rgba(255,255,255,0.35)"/>`)
+    } else if (m.kind === 'bell') {
+      parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${m.r}" fill="${c.bell ?? '#e0b54a'}" stroke="${ink}" stroke-width="0.08"/>`)
+    }
   }
   const px = X(level.pocket.x)
   const py = Y(level.pocket.y)

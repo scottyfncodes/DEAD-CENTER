@@ -1,13 +1,17 @@
-import type { MachinePart, SwingPart, Then } from '../levels/types'
+import type { GatePart, MachinePart, SwingPart, Then } from '../levels/types'
 
 /**
  * The timing and geometry of contraption parts, shared by the solver and the renderer, so what you
  * see move is exactly what the physics moved.
  */
 
-/** Swing durations when a part does not give its own: a gate moves out of the way, a bat strikes. */
-export const GATE_DUR = 0.55
+/** How long a barrier takes to lift, and a bat to swing, when the part does not say. */
+export const GATE_DUR = 0.8
 export const BAT_DUR = 0.2
+/** How far up (a share of its lift) a barrier is when the ball can pass under it. */
+export const GATE_CLEAR = 0.3
+/** How far a barrier lifts: nearly upright. */
+export const GATE_UP = 82
 /** Section radius of a gate and of a bat. */
 export const GATE_R = 0.2
 export const BAT_R = 0.24
@@ -19,8 +23,10 @@ export const DOMINO_FALL = 0.3
 export const DOMINO_KNOCK = 1.2
 /** A chute: the lift up the tower takes this share of the ride; the track rolls at least this fast; the ride is never shorter than this. */
 export const CHUTE_LIFT = 0.3
-export const CHUTE_ROLL = 7
+export const CHUTE_ROLL = 9
 export const CHUTE_MIN = 0.9
+/** A chute keeps this share of the pace the ball came in with, on top of its own: faster in, faster out. */
+export const CHUTE_CARRY = 0.35
 /** How high a chute's track starts, at the top of its tower. */
 export const CHUTE_TOP = 2.6
 
@@ -31,7 +37,14 @@ const ease = (u: number) => u * u * (3 - 2 * u)
 const easeD = (u: number) => 6 * u * (1 - u)
 
 export function swingDur(p: SwingPart): number {
-  return p.dur ?? (p.kind === 'bat' ? BAT_DUR : GATE_DUR)
+  return p.dur ?? BAT_DUR
+}
+
+/** How far a barrier is up at time t: 0 down, 1 fully up. */
+export function gateLift(p: GatePart, t: number, firedAt: number | undefined): number {
+  if (firedAt === undefined || t <= firedAt) return 0
+  const u = Math.min(1, (t - firedAt) / (p.dur ?? GATE_DUR))
+  return ease(u)
 }
 
 /** A swinging part's angle (radians) and angular speed (rad/s) at time t, given when it was fired (undefined: not yet). */
@@ -89,7 +102,8 @@ export function chutePoint(p: Extract<MachinePart, { kind: 'chute' }>, u: number
 
 /** When a part, fired at t, passes the action on: a button or bell at once, a domino as it lands, a swing as it ends. */
 export function doneAt(p: MachinePart, firedAt: number): number {
-  if (p.kind === 'gate' || p.kind === 'bat') return firedAt + swingDur(p)
+  if (p.kind === 'bat') return firedAt + swingDur(p)
+  if (p.kind === 'gate') return firedAt + (p.dur ?? GATE_DUR)
   if (p.kind === 'domino') return firedAt + DOMINO_FALL
   return firedAt
 }

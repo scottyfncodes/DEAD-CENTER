@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { POCKET_R } from '../physics/constants'
+import { POCKET_R, TUNNEL_R } from '../physics/constants'
 import type { LevelDef } from '../levels/types'
 
 /**
@@ -208,6 +208,12 @@ export function plinth(level: LevelDef, s: PlinthStyle, outset = 0): THREE.Mesh 
   const hole = new THREE.Path()
   hole.absarc(level.pocket.x, level.pocket.y, POCKET_R + bev, 0, Math.PI * 2, true)
   shape.holes.push(hole)
+  // Chute mouths go through it too.
+  for (const m of mouths(level)) {
+    const mouth = new THREE.Path()
+    mouth.absarc(m.x, m.y, m.r + bev, 0, Math.PI * 2, true)
+    shape.holes.push(mouth)
+  }
   const geo = new THREE.ExtrudeGeometry(shape, { depth: s.depth - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 1, curveSegments: 48 })
   geo.rotateX(-Math.PI / 2)
   geo.translate(0, -s.depth + bev, 0)
@@ -285,8 +291,13 @@ export function lathe(pts: Array<[number, number]>, seg = 32) {
   )
 }
 
-/** A flat panel (felt, slope, glass) laid on the board, with the pocket cut out where it overlaps. */
-export function panelGeometry(p: { x: number; y: number; w: number; h: number }, pocket: { x: number; y: number }, holeR: number, tile = 0): THREE.BufferGeometry {
+/** The holes a level's contraption cuts in the board: its chute mouths. */
+export function mouths(level: LevelDef): Array<{ x: number; y: number; r: number }> {
+  return (level.machine ?? []).flatMap((m) => (m.kind === 'chute' ? [{ x: m.x1, y: m.y1, r: TUNNEL_R }] : []))
+}
+
+/** A flat panel (felt, slope, glass) laid on the board, with the pocket (and any chute mouth) cut out where it overlaps. */
+export function panelGeometry(p: { x: number; y: number; w: number; h: number }, pocket: { x: number; y: number }, holeR: number, tile = 0, others: Array<{ x: number; y: number; r: number }> = []): THREE.BufferGeometry {
   const x0 = p.x - p.w / 2
   const y0 = p.y - p.h / 2
   const shape = new THREE.Shape()
@@ -295,11 +306,12 @@ export function panelGeometry(p: { x: number; y: number; w: number; h: number },
   shape.lineTo(x0 + p.w, y0 + p.h)
   shape.lineTo(x0, y0 + p.h)
   shape.closePath()
-  const dx = Math.max(x0 - pocket.x, 0, pocket.x - (x0 + p.w))
-  const dy = Math.max(y0 - pocket.y, 0, pocket.y - (y0 + p.h))
-  if (dx * dx + dy * dy < holeR * holeR) {
+  for (const c of [{ x: pocket.x, y: pocket.y, r: holeR }, ...others.map((o) => ({ ...o, r: o.r + holeR - POCKET_R }))]) {
+    const ex = Math.max(x0 - c.x, 0, c.x - (x0 + p.w))
+    const ey = Math.max(y0 - c.y, 0, c.y - (y0 + p.h))
+    if (ex * ex + ey * ey >= c.r * c.r) continue
     const hole = new THREE.Path()
-    hole.absarc(pocket.x, pocket.y, holeR, 0, Math.PI * 2, true)
+    hole.absarc(c.x, c.y, c.r, 0, Math.PI * 2, true)
     shape.holes.push(hole)
   }
   const geo = new THREE.ShapeGeometry(shape, 48)

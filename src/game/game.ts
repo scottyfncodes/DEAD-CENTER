@@ -6,6 +6,8 @@ import { worldFor } from '../levels/validate'
 import { BALL_R, DEAD_CENTER_OFFSET, POCKET_R, TUNNEL_R } from '../physics/constants'
 import * as workbench from '../modes/workbench'
 import { isLaunchable, simulate, type ShotResult } from '../physics/sim'
+import { chutePoint } from '../physics/machine'
+import type { MachineSound } from '../audio/sound'
 import { BALLS, ballById } from '../render/balls'
 import { WorkshopRenderer, type Rect } from '../render/scene'
 import { THEMES, themeFor, type Theme } from '../themes'
@@ -268,6 +270,7 @@ export class Game {
     this.replaying = false
     this.els.sharedCard.hidden = true
     this.r.setLevel(level)
+    this.machineT = -1
     if (!this.reducedMotion.matches) this.r.intro()
     this.ghost = null
     this.r.setGhost(null)
@@ -302,6 +305,15 @@ export class Game {
     this.onResize()
   }
 
+  /** Seconds since the last launch, for the contraption (it keeps moving after the ball stops); -1 when it is set. */
+  private machineT = -1
+
+  /** Put the contraption back as it was built. */
+  private resetMachine() {
+    this.machineT = -1
+    this.r.setMachine(0, {})
+  }
+
   private setPhase(p: Phase) {
     this.phase = p
     this.phaseT = 0
@@ -327,6 +339,8 @@ export class Game {
     }
     this.shot = simulate(worldFor(this.level), this.level.ball, this.shotParams)
     this.eventIdx = 0
+    this.machineT = 0
+    this.dominoes = 0
     this.lastShot = { ...this.shotParams }
     if (this.keyAim) this.keyAim = { ...this.shotParams }
     this.r.setAim(null)
@@ -339,6 +353,7 @@ export class Game {
 
   /** Back to the start position (after a miss, or to try again). */
   private resetBall(immediate = false) {
+    this.resetMachine()
     if (immediate || this.reducedMotion.matches) {
       this.pos = { ...this.level.ball }
       this.r.setBall(this.pos.x, this.pos.y)
@@ -480,12 +495,18 @@ export class Game {
     dt *= this.timeScale
     this.phaseT += dt
     const t = this.phaseT
+    if (this.machineT >= 0 && this.shot) {
+      this.machineT += dt
+      this.r.setMachine(this.machineT, this.shot.machine)
+    }
     switch (this.phase) {
       case 'rolling': {
         const shot = this.shot!
         const p = this.sample(shot, Math.min(t, shot.endTime))
         const under = this.tunnelAt(shot, t)
+        const ride = under ? null : this.chuteAt(shot, t)
         if (under) this.showTunnel(under, t)
+        else if (ride) this.showChute(ride, t)
         else this.moveBall(p.x, p.y)
         while (this.eventIdx < shot.events.length && shot.events[this.eventIdx].t <= t) {
           const e = shot.events[this.eventIdx++]
@@ -497,9 +518,10 @@ export class Game {
             // A rattle down the mouth, then a knock as it comes up under the hood.
             this.sound.rim(Math.max(2, e.speed))
             this.sound.hit('brass', Math.max(2.5, e.speed * 0.6), e.transit / this.timeScale)
-          }
+          } else if (e.kind === 'chute') this.sound.machine('chute', 0, 0, e.transit / this.timeScale)
+          else if (e.kind === 'machine' && e.part !== 'chute') this.sound.machine(e.part as MachineSound, 0, e.part === 'domino' ? this.dominoes++ : 0)
         }
-        const v = under ? 0 : this.speedAt(shot, t)
+        const v = under || ride ? 0 : this.speedAt(shot, t)
         const d = Math.hypot(p.x - this.level.pocket.x, p.y - this.level.pocket.y)
         this.sound.rolling(v, d < POCKET_R)
         if (t >= shot.endTime) this.finishShot()
@@ -625,7 +647,7 @@ export class Game {
     const d = Math.hypot(x - this.level.pocket.x, y - this.level.pocket.y)
     let dip = d < POCKET_R ? ((POCKET_R - d) / POCKET_R) * 0.26 : 0
     // Rolling over a tunnel mouth, the ball tips in a little too.
-    for (const tn of this.level.tunnels ?? []) {
+    for (const tn of [...(this.level.tunnels ?? []), ...(this.level.machine ?? []).filter((m) => m.kind === 'chute')]) {
       const dt = Math.hypot(x - tn.x1, y - tn.y1)
       if (dt < TUNNEL_R) dip = Math.max(dip, ((TUNNEL_R - dt) / TUNNEL_R) * 0.3)
     }
@@ -638,6 +660,28 @@ export class Game {
       if (e.kind === 'tunnel' && t >= e.t && t < e.t + e.transit + shot.frameDt) return e
     }
     return null
+  }
+
+  /** Dominoes fallen so far this shot (each sounds a little different). */
+  private dominoes = 0
+
+  /** The chute the ball is riding at time t (from the drop at its mouth until it rolls out), if any. */
+  private chuteAt(shot: ShotResult, t: number) {
+    for (const e of shot.events) {
+      if (e.kind === 'chute' && t >= e.t && t < e.t + e.transit + shot.frameDt) return e
+    }
+    return null
+  }
+
+  /** On the marble run: up the lift at the mouth, along the track, and out at the bottom. */
+  private showChute(e: { t: number; id: string; transit: number }, t: number) {
+    const part = this.level.machine?.find((m) => m.id === e.id)
+    if (!part || part.kind !== 'chute') return
+    const u = Math.min(1, (t - e.t) / e.transit)
+    const p = chutePoint(part, u)
+    this.r.rollBall(p.x - this.pos.x, p.y - this.pos.y)
+    this.pos = { x: p.x, y: p.y }
+    this.r.setBall(p.x, p.y, -p.h)
   }
 
   /** Underground: the ball drops through the mouth, is out of sight, then rises under the exit hood. */

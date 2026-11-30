@@ -30,6 +30,8 @@ export const COLLECTIONS: CollectionDef[] = [
   { id: 'tunnels', numeral: 'XVI', title: 'Underground' },
   { id: 'grand', numeral: 'XVII', title: 'The Grand Tour' },
   { id: 'trips', numeral: 'XVIII', title: 'Day Trips' },
+  // The first collection of contraptions: one shot, then the machine takes over.
+  { id: 'toys', numeral: 'XIX', title: 'Playroom' },
 ]
 
 /**
@@ -942,6 +944,108 @@ export const LEVELS: LevelDef[] = [
     ],
     difficulty: 3,
     solution: { angle: 59.375, power: 0.68 },
+  },
+  {
+    // Round the end of the wall and over the button; it waits in the pen while the dominoes go,
+    // until the bell lifts the barrier and it rolls down into the cup.
+    id: 'knock-on',
+    number: 55,
+    name: 'Knock-On',
+    collection: 'toys',
+    theme: 'playroom',
+    tagline: 'Tidy up when you’re done.',
+    size: { w: 16, h: 28 },
+    ball: { x: 5, y: 3 },
+    pocket: { x: 9, y: 25.6 },
+    blocks: [
+      { x: 6, y: 13, w: 12, h: 0.9 },
+      { x: 1.25, y: 20.6, w: 2.5, h: 0.9 },
+      { x: 4.75, y: 24.4, w: 6.59, h: 0.9, rot: 41.9 },
+      { x: 13.25, y: 24.4, w: 6.59, h: 0.9, rot: 138.1 },
+    ],
+    slopes: [{ x: 9, y: 21, w: 14, h: 14, dir: 90 }],
+    machine: [
+      { kind: 'button', id: 'b', x: 14, y: 11, r: 0.8, then: [{ id: 'd1', delay: 0.2 }] },
+      { kind: 'domino', id: 'd1', x: 10.5, y: 11.6, fall: 180, then: ['d2'] },
+      { kind: 'domino', id: 'd2', x: 9.2, y: 11.6, fall: 180, then: ['d3'] },
+      { kind: 'domino', id: 'd3', x: 7.9, y: 11.6, fall: 180, then: ['d4'] },
+      { kind: 'domino', id: 'd4', x: 6.6, y: 11.6, fall: 180, then: ['d5'] },
+      { kind: 'domino', id: 'd5', x: 5.3, y: 11.6, fall: 180, then: ['d6'] },
+      { kind: 'domino', id: 'd6', x: 4.0, y: 11.6, fall: 180, then: ['d7'] },
+      { kind: 'domino', id: 'd7', x: 2.7, y: 11.6, fall: 180, then: ['bell'] },
+      { kind: 'bell', id: 'bell', x: 1.15, y: 11.6, r: 0.55, then: [{ id: 'gate', delay: 0.15 }] },
+      { kind: 'gate', id: 'gate', x: 15.1, y: 21, length: 12.6, dir: 180, dur: 0.8 },
+    ],
+    difficulty: 2,
+    solution: { angle: 41.7, power: 0.4 },
+  },
+  {
+    // Bank off the left rail, past the peg, into the right-hand mouth: the run carries it over the wall
+    // and into the second, which drops it on the slope to the cup. The left-hand mouth goes home.
+    id: 'marble-run',
+    number: 56,
+    name: 'Marble Run',
+    collection: 'toys',
+    theme: 'playroom',
+    tagline: 'Some assembly required.',
+    size: { w: 16, h: 30 },
+    ball: { x: 8, y: 3 },
+    pocket: { x: 10.5, y: 27.6 },
+    blocks: [
+      { x: 8, y: 15, w: 16, h: 1 },
+      { x: 10.9, y: 8.2, w: 3.4, h: 0.9, rot: -30 },
+    ],
+    posts: [{ x: 5.5, y: 8, r: 0.55 }],
+    slopes: [{ x: 7, y: 25.5, w: 6, h: 7, dir: 90 }],
+    machine: [
+      { kind: 'chute', id: 'c0', x1: 3, y1: 11.5, path: [{ x: 1.2, y: 8 }, { x: 1.4, y: 1.6 }], x2: 4, y2: 1.6, dir: 0, speed: 3 },
+      { kind: 'chute', id: 'c1', x1: 13, y1: 12, path: [{ x: 14.8, y: 15 }, { x: 15, y: 20.5 }], x2: 13, y2: 20.5, dir: 180, speed: 7.5 },
+      { kind: 'chute', id: 'c2', x1: 5.5, y1: 20.5, path: [{ x: 2.4, y: 21.5 }, { x: 1.4, y: 24.6 }], x2: 2.6, y2: 24.6, dir: 0, speed: 4.5 },
+    ],
+    difficulty: 3,
+    solution: { angle: 151.3, power: 0.65 },
+  },
+  {
+    // Off the right rail, over the button and up the slope into the mouth. The button sets the bat
+    // swinging into the dominoes; the run carries the ball across to the barrier, where it waits for the
+    // bell. Its pace into the run decides where it waits, and so how true it drops.
+    id: 'cause-and-effect',
+    number: 57,
+    name: 'Cause & Effect',
+    collection: 'toys',
+    theme: 'playroom',
+    tagline: 'Batteries not included.',
+    size: { w: 18, h: 32 },
+    ball: { x: 4, y: 3 },
+    pocket: { x: 5.95, y: 27.8 },
+    blocks: [
+      { x: 9, y: 16, w: 18, h: 1 },
+      { x: 2.15, y: 26.6, w: 5.32, h: 0.9, rot: 48.8 },
+      { x: 12.8, y: 26.6, w: 10.4, h: 0.9, rot: 157.4 },
+    ],
+    posts: [
+      { x: 8, y: 6.5, r: 0.55 },
+      { x: 10.5, y: 9.5, r: 0.55 },
+    ],
+    slopes: [
+      { x: 9, y: 21.25, w: 18, h: 9.5, dir: 90 },
+      { x: 15.5, y: 13, w: 5, h: 5, dir: 40 },
+    ],
+    machine: [
+      { kind: 'button', id: 'b', x: 15.3, y: 11.5, r: 0.9, then: ['bat'] },
+      { kind: 'bat', id: 'bat', x: 13.8, y: 14.3, length: 2.1, from: -90, to: -180, dur: 0.35, then: ['d1'] },
+      { kind: 'domino', id: 'd1', x: 11.5, y: 14.3, fall: 180, then: ['d2'] },
+      { kind: 'domino', id: 'd2', x: 10.2, y: 14.3, fall: 180, then: ['d3'] },
+      { kind: 'domino', id: 'd3', x: 8.9, y: 14.3, fall: 180, then: ['d4'] },
+      { kind: 'domino', id: 'd4', x: 7.6, y: 14.3, fall: 180, then: ['d5'] },
+      { kind: 'domino', id: 'd5', x: 6.3, y: 14.3, fall: 180, then: ['d6'] },
+      { kind: 'domino', id: 'd6', x: 5.0, y: 14.3, fall: 180, then: ['bell'] },
+      { kind: 'bell', id: 'bell', x: 3.45, y: 14.3, r: 0.55, then: [{ id: 'gate', delay: 5 }] },
+      { kind: 'chute', id: 'c1', x1: 16.9, y1: 14.5, path: [{ x: 17.2, y: 17 }, { x: 10, y: 20.4 }, { x: 0.9, y: 21.2 }, { x: 0.9, y: 22.6 }], x2: 2.2, y2: 22.6, dir: 0, speed: 3 },
+      { kind: 'gate', id: 'gate', x: 17.4, y: 23.4, length: 16.8, dir: 180, dur: 1 },
+    ],
+    difficulty: 4,
+    solution: { angle: 25, power: 0.41 },
   },
 ]
 

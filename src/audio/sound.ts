@@ -10,11 +10,13 @@ import type { Material } from '../physics/constants'
 type Partial = [freq: number, decay: number, amp: number, glide?: number]
 
 /** A contact voice: the shop's materials, and the things the Day Trips are made of. */
-export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome' | 'bumper' | 'cabinet' | 'guide' | 'fence' | 'stone' | 'lamppost' | 'railing'
+export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome' | 'bumper' | 'cabinet' | 'guide' | 'fence' | 'stone' | 'lamppost' | 'railing' | 'toybox' | 'brick' | 'peg' | 'barrier' | 'paddle'
 /** Where a ball goes when it leaves the board. */
-export type FallId = 'linen' | 'splash' | 'sand' | 'coin' | 'snow'
+export type FallId = 'linen' | 'splash' | 'sand' | 'coin' | 'snow' | 'carpet'
 /** The little completion note. */
-export type BellId = 'counter' | 'buoy' | 'chime' | 'service' | 'replay' | 'church'
+export type BellId = 'counter' | 'buoy' | 'chime' | 'service' | 'replay' | 'church' | 'xylophone'
+/** What a contraption part sounds like when it goes off. */
+export type MachineSound = 'button' | 'bell' | 'gate' | 'bat' | 'domino' | 'chute'
 
 interface Voice {
   partials: Partial[]
@@ -206,6 +208,48 @@ const VOICES: Record<VoiceId, Voice> = {
       [2210, 0.05, 0.28],
     ],
     click: { type: 'highpass', f: 2600, dur: 0.008, amp: 0.25 },
+  },
+  // Playroom: a painted toy-box side, a hollow plastic brick, a turned wooden peg, a plastic barrier
+  // arm and a wooden paddle. Everything a little brighter and hollower than the grown-up versions.
+  toybox: {
+    partials: [
+      [210, 0.06, 1],
+      [470, 0.04, 0.4],
+      [1020, 0.02, 0.16],
+    ],
+    click: { type: 'lowpass', f: 1600, dur: 0.016, amp: 0.55 },
+    glide: 0.1,
+  },
+  brick: {
+    partials: [
+      [760, 0.035, 1],
+      [1710, 0.025, 0.5],
+      [3300, 0.015, 0.25],
+    ],
+    click: { type: 'bandpass', f: 2600, dur: 0.012, amp: 0.55 },
+  },
+  peg: {
+    partials: [
+      [520, 0.06, 1],
+      [1290, 0.035, 0.32],
+    ],
+    click: { type: 'lowpass', f: 2200, dur: 0.012, amp: 0.45 },
+    glide: 0.05,
+  },
+  barrier: {
+    partials: [
+      [640, 0.04, 1],
+      [1480, 0.025, 0.4],
+    ],
+    click: { type: 'bandpass', f: 1900, dur: 0.014, amp: 0.4 },
+  },
+  paddle: {
+    partials: [
+      [300, 0.05, 1],
+      [690, 0.03, 0.35],
+    ],
+    click: { type: 'lowpass', f: 1800, dur: 0.018, amp: 0.6 },
+    glide: 0.08,
   },
 }
 
@@ -451,6 +495,15 @@ export class Sound {
         this.partial(ctx, at, 293.7 * 2.4, 0.7, 0.016, m)
         this.partial(ctx, at, 293.7 * 3.0, 0.4, 0.008, m)
         break
+      case 'xylophone':
+        // Three rising bars on a toy xylophone, the last one left to ring.
+        ;[1046.5, 1318.5, 1568].forEach((f, i) => {
+          const t = at + i * 0.12
+          this.partial(ctx, t, f, i === 2 ? 0.32 : 0.16, 0.05, m)
+          this.partial(ctx, t, f * 3.9, 0.05, 0.014, m)
+          this.burst(ctx, t, 'highpass', 3000, 0.008, 0.05)
+        })
+        break
       case 'service':
         // Ding. Order up.
         this.partial(ctx, at, 2349, 0.7, 0.07, m)
@@ -492,6 +545,12 @@ export class Sound {
       this.burst(ctx, at + 0.04, 'bandpass', 2400, 0.05, 0.05, 1.5)
       return
     }
+    if (kind === 'carpet') {
+      // Onto the playroom rug: a soft, short thud.
+      this.partial(ctx, at, 95, 0.06, 0.16, m, 0.25)
+      this.burst(ctx, at, 'lowpass', 320, 0.08, 0.16)
+      return
+    }
     if (kind === 'sand') {
       this.partial(ctx, at, 90, 0.08, 0.16, m, 0.3)
       this.burst(ctx, at, 'lowpass', 280, 0.16, 0.18)
@@ -499,6 +558,69 @@ export class Sound {
     }
     this.partial(ctx, at, 120, 0.07, 0.18, m, 0.3)
     this.burst(ctx, at, 'lowpass', 400, 0.06, 0.15)
+  }
+
+  /**
+   * A contraption part going off. `delay` schedules it ahead (the chute's ride); `n` varies a run of
+   * the same part (each domino in a row a shade different), so a chain never sounds like a loop.
+   */
+  machine(kind: MachineSound, delay = 0, n = 0, dur = 0) {
+    const ctx = this.ready()
+    if (!ctx || !this.master) return
+    const at = ctx.currentTime + delay
+    const m = this.master
+    switch (kind) {
+      case 'button':
+        // A plastic plunger: click down, a spring, click.
+        this.burst(ctx, at, 'bandpass', 2400, 0.014, 0.4, 2)
+        this.partial(ctx, at, 1180, 0.025, 0.12, m)
+        this.partial(ctx, at + 0.05, 330, 0.05, 0.06, m, -0.3)
+        this.vibrate(10)
+        break
+      case 'bell':
+        // A bicycle bell: two bright rings.
+        for (const dt of [0, 0.13]) {
+          this.partial(ctx, at + dt, 3136, 0.3, 0.06, m)
+          this.partial(ctx, at + dt, 3136 * 1.51, 0.18, 0.025, m)
+          this.partial(ctx, at + dt, 3136 * 2.32, 0.1, 0.012, m)
+          this.burst(ctx, at + dt, 'highpass', 5200, 0.008, 0.1)
+        }
+        this.vibrate(14)
+        break
+      case 'gate':
+        // A ratchet as the barrier swings, a few clicks slowing down.
+        for (let i = 0; i < 5; i++) {
+          const t = at + i * 0.07 + i * i * 0.012
+          this.burst(ctx, t, 'bandpass', 1800 - i * 120, 0.012, 0.16, 3)
+          this.partial(ctx, t, 900 - i * 40, 0.015, 0.03, m)
+        }
+        break
+      case 'bat':
+        // A whoosh, then a wooden whack.
+        this.burst(ctx, at, 'bandpass', 700, 0.12, 0.08, 0.8)
+        this.partial(ctx, at + 0.1, 240, 0.05, 0.3, m, 0.15)
+        this.partial(ctx, at + 0.1, 610, 0.03, 0.12, m)
+        this.burst(ctx, at + 0.1, 'lowpass', 1400, 0.02, 0.3)
+        this.vibrate(16)
+        break
+      case 'domino': {
+        // Wood on wood, each one a little different.
+        const f = 1650 + ((n * 137) % 7) * 60
+        this.partial(ctx, at, f, 0.02, 0.08, m)
+        this.partial(ctx, at, f * 2.3, 0.012, 0.03, m)
+        this.burst(ctx, at, 'bandpass', 3000, 0.01, 0.18, 1.5)
+        break
+      }
+      case 'chute': {
+        // The lift's ratchet up the tower, then the marble's rattle down the track.
+        const lift = dur * 0.3
+        for (let t = 0; t < lift; t += 0.09) this.burst(ctx, at + t, 'bandpass', 2100, 0.01, 0.06, 3)
+        for (let t = lift; t < dur; t += 0.055 + Math.random() * 0.03) {
+          this.partial(ctx, at + t, 1400 + Math.random() * 900, 0.012, 0.018, m)
+        }
+        break
+      }
+    }
   }
 
   /** The desk lamp's pull-chain switch: a small metal click, then the filament's faint hum swelling in. */

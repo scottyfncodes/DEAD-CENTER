@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DT } from '../src/physics/constants'
-import { DOMINO_FALL, GATE_DUR, chutePoint, chuteTransit, swingPose } from '../src/physics/machine'
+import { DOMINO_FALL, GATE_DUR, chutePoint, chuteTransit, gateLift, swingPose } from '../src/physics/machine'
 import { simulate } from '../src/physics/sim'
 import { buildWorld } from '../src/physics/world'
 import type { LevelDef, MachinePart } from '../src/levels/types'
@@ -23,7 +23,7 @@ describe('contraptions', () => {
   it('a ball rolling over a button presses it, and the button passes it on', () => {
     const machine: MachinePart[] = [
       { kind: 'button', id: 'b', x: 6, y: 7, r: 0.7, then: [{ id: 'g', delay: 0.5 }] },
-      { kind: 'gate', id: 'g', x: 1, y: 15, length: 4, from: 0, to: 90 },
+      { kind: 'gate', id: 'g', x: 1, y: 15, length: 4, dir: 0 },
     ]
     const r = fired(level({ machine }), { angle: 90, power: 0.12 })
     expect(r.machine.b).toBeGreaterThan(0)
@@ -36,7 +36,7 @@ describe('contraptions', () => {
     const shut: LevelDef = level({
       ball: { x: 6, y: 3 },
       slopes: [{ x: 0, y: 8, w: 12, h: 16, dir: 90 }],
-      machine: [{ kind: 'gate', id: 'g', x: 0, y: 12, length: 12, from: 0, to: 0 }],
+      machine: [{ kind: 'gate', id: 'g', x: 0, y: 12, length: 12, dir: 0 }],
     })
     const held = fired(shut)
     expect(held.outcome).toBe('rest')
@@ -46,8 +46,8 @@ describe('contraptions', () => {
       slopes: shut.slopes,
       machine: [
         { kind: 'button', id: 'b', x: 6, y: 6, r: 0.6, then: ['g'] },
-        // It swings downhill, away from the ball, which follows it through.
-        { kind: 'gate', id: 'g', x: 0, y: 12, length: 12, from: 0, to: 90 },
+        // It lifts, and the ball rolls on underneath.
+        { kind: 'gate', id: 'g', x: 0, y: 12, length: 12, dir: 0 },
       ],
     })
     const r = fired(open)
@@ -60,7 +60,7 @@ describe('contraptions', () => {
     const l = level({
       machine: [
         { kind: 'button', id: 'b', x: 6, y: 5, r: 1, then: [{ id: 'g', delay: 3 }] },
-        { kind: 'gate', id: 'g', x: 1, y: 15, length: 4, from: 0, to: 90 },
+        { kind: 'gate', id: 'g', x: 1, y: 15, length: 4, dir: 0 },
       ],
     })
     const r = fired(l, { angle: 90, power: 0.06 })
@@ -126,11 +126,15 @@ describe('contraptions', () => {
     expect(chutePoint(c, 0.5).h).toBeGreaterThan(0)
   })
 
-  it('swings ease in and out, and end exactly where they are told', () => {
-    const g = { kind: 'gate' as const, id: 'g', x: 0, y: 0, length: 3, from: 0, to: 90 }
-    expect(swingPose(g, 0.1, undefined).angle).toBe(0)
-    expect(swingPose(g, 1, 0).angle).toBeCloseTo(Math.PI / 2, 9)
-    expect(swingPose(g, GATE_DUR / 2, 0).omega).toBeGreaterThan(swingPose(g, 0.02, 0).omega)
+  it('swings ease in and out, and end exactly where they are told; a barrier lifts the same way', () => {
+    const b = { kind: 'bat' as const, id: 'b', x: 0, y: 0, length: 3, from: 0, to: 90, dur: 0.4 }
+    expect(swingPose(b, 0.1, undefined).angle).toBe(0)
+    expect(swingPose(b, 1, 0).angle).toBeCloseTo(Math.PI / 2, 9)
+    expect(swingPose(b, 0.2, 0).omega).toBeGreaterThan(swingPose(b, 0.02, 0).omega)
+    const g = { kind: 'gate' as const, id: 'g', x: 0, y: 0, length: 3, dir: 0 }
+    expect(gateLift(g, 1, undefined)).toBe(0)
+    expect(gateLift(g, GATE_DUR / 2, 0)).toBeCloseTo(0.5, 9)
+    expect(gateLift(g, GATE_DUR, 0)).toBe(1)
   })
 
   it('is deterministic, and a shared world is reset between shots', () => {
@@ -138,7 +142,7 @@ describe('contraptions', () => {
       machine: [
         { kind: 'button', id: 'b', x: 6, y: 7, r: 0.7, then: ['d1', 'g'] },
         { kind: 'domino', id: 'd1', x: 3, y: 12, fall: 0 },
-        { kind: 'gate', id: 'g', x: 1, y: 15, length: 4, from: 0, to: 60 },
+        { kind: 'gate', id: 'g', x: 1, y: 15, length: 4, dir: 0 },
       ],
     })
     const w = buildWorld(l)

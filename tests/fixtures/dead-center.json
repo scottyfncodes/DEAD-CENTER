@@ -214,5 +214,17 @@
  "blue-plate-special": {
   "angle": 63.72,
   "power": 0.96
+ },
+ "knock-on": {
+  "angle": 41.625,
+  "power": 0.33
+ },
+ "marble-run": {
+  "angle": 151.225,
+  "power": 0.61
+ },
+ "cause-and-effect": {
+  "angle": 26.7,
+  "power": 0.34
  }
 }

@@ -208,7 +208,7 @@ export function buildWorld(level: LevelDef): World {
     let c: Collider | null = null
     if (p.kind === 'bell') c = { kind: 'circle', id: id++, mat: 'brass', cx: p.x, cy: p.y, r: p.r, bound: p.r, part: p.id }
     else if (p.kind === 'gate' || p.kind === 'bat') {
-      const a = p.from * DEG
+      const a = (p.kind === 'gate' ? p.dir : p.from) * DEG
       const bx = p.x + Math.cos(a) * p.length
       const by = p.y + Math.sin(a) * p.length
       const r = p.kind === 'bat' ? BAT_R : GATE_R

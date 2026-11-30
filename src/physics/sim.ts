@@ -29,7 +29,7 @@ import {
 } from './constants'
 import { contact, type Collider, type World } from './world'
 import type { MachinePart } from '../levels/types'
-import { DOMINO_CLEAR, DOMINO_FALL, DOMINO_KNOCK, chuteTransit, doneAt, swingPose, thenList } from './machine'
+import { CHUTE_CARRY, GATE_CLEAR, gateLift, DOMINO_CLEAR, DOMINO_FALL, DOMINO_KNOCK, chuteTransit, doneAt, swingPose, thenList } from './machine'
 
 export type Outcome = 'sunk' | 'rest' | 'fell'
 
@@ -43,7 +43,7 @@ export type ShotEvent =
   | { t: number; kind: 'edge' }
   /** Dropped into a tunnel mouth at t; comes out of the far end `transit` seconds later. */
   | { t: number; kind: 'tunnel'; x1: number; y1: number; x2: number; y2: number; transit: number; speed: number }
-  /** A contraption part went off at t: a button pressed, a bell rung, a gate or bat set swinging, a domino tipped. */
+  /** A contraption part went off at t: a button pressed, a bell rung, a barrier lifted, a bat swung, a domino tipped. */
   | { t: number; kind: 'machine'; id: string; part: MachinePart['kind'] }
   /** Dropped into a chute's mouth at t; rides its track and rolls out of the far end `transit` seconds later. */
   | { t: number; kind: 'chute'; id: string; transit: number; speed: number }
@@ -73,9 +73,10 @@ export interface ShotResult {
 
 const DEG = Math.PI / 180
 
-/** Put a part's collider where the part is at time t: a swing at its angle, a domino standing or (late in its fall) out of play. */
+/** Put a part's collider where the part is at time t: a bat at its angle; a barrier, or a domino late in its fall, out of play. */
 function pose(p: MachinePart, c: Collider, t: number, firedAt: number | undefined): void {
-  if ((p.kind === 'gate' || p.kind === 'bat') && c.kind === 'capsule') {
+  if (p.kind === 'gate') c.off = gateLift(p, t, firedAt) >= GATE_CLEAR
+  else if (p.kind === 'bat' && c.kind === 'capsule') {
     const { angle } = swingPose(p, t, firedAt)
     c.bx = p.x + Math.cos(angle) * p.length
     c.by = p.y + Math.sin(angle) * p.length
@@ -159,10 +160,10 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
       queue.splice(i, 0, { id: n.id, at })
     }
   }
-  const moving = new Map<number, { p: MachinePart & { kind: 'gate' | 'bat' } }>()
+  const moving = new Map<number, { p: MachinePart & { kind: 'bat' } }>()
   for (const p of machine) {
     const c = world.parts.get(p.id)
-    if (c && (p.kind === 'gate' || p.kind === 'bat')) moving.set(c.id, { p })
+    if (c && p.kind === 'bat') moving.set(c.id, { p })
   }
   const buttons = machine.filter((p): p is MachinePart & { kind: 'button' } => p.kind === 'button')
   const chutes = machine.filter((p): p is MachinePart & { kind: 'chute' } => p.kind === 'chute')
@@ -223,10 +224,11 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
       if (td < TUNNEL_CAPTURE) {
         const transit = chuteTransit(ch)
         const a = ch.dir * DEG
-        events.push({ t, kind: 'chute', id: ch.id, transit, speed: ch.speed })
+        const out = ch.speed + Math.sqrt(vx * vx + vy * vy) * CHUTE_CARRY
+        events.push({ t, kind: 'chute', id: ch.id, transit, speed: out })
         x = ch.x1
         y = ch.y1
-        emerge = { x: ch.x2, y: ch.y2, vx: Math.cos(a) * ch.speed, vy: Math.sin(a) * ch.speed }
+        emerge = { x: ch.x2, y: ch.y2, vx: Math.cos(a) * out, vy: Math.sin(a) * out }
         underground = Math.round(transit / DT)
         dropped = true
         fire(ch.id, t)
@@ -334,7 +336,8 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
         // Live rubber gives back at least its own kick, however gently the ball arrived.
         const out = m.kick ? Math.max(-vn * m.restitution, m.kick) : -vn * m.restitution
         // A ball riding round a curved rail touches it every step; only a real knock costs it grip there.
-        const grip = col.kind === 'arc' && -vn < ARC_GLIDE ? 1 : m.grip
+        // The same goes for a ball a slope holds against a contraption part (a barrier, a bat): it rolls along.
+        const grip = (col.kind === 'arc' || col.part) && -vn < ARC_GLIDE ? 1 : m.grip
         vx = tx * grip + bnx * out
         vy = ty * grip + bny * out
         const impact = -vn
