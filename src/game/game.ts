@@ -8,7 +8,7 @@ import * as workbench from '../modes/workbench'
 import { isLaunchable, simulate, type ShotResult } from '../physics/sim'
 import { BALLS, ballById } from '../render/balls'
 import { WorkshopRenderer, type Rect } from '../render/scene'
-import { themeFor, type Theme } from '../themes'
+import { THEMES, themeFor, type Theme } from '../themes'
 import { planSVG } from '../ui/plan'
 import { AimTracker, maxPullFor, wrapDeg } from './aim'
 import * as save from './save'
@@ -203,7 +203,8 @@ export class Game {
     this.els.titleProgress.textContent = `${solved} of ${LEVELS.length} solved`
     const today = save.localDate()
     const rec = this.data.daily[today]
-    this.els.titleBench.textContent = rec?.solved ? `No. ${workbench.dayNumber(today)} · sunk in ${rec.firstAttempts}` : `Tonight’s board · No. ${workbench.dayNumber(today)}`
+    const place = THEMES[workbench.placeFor(today)].place
+    this.els.titleBench.textContent = rec?.solved ? `${place} stamp · sunk in ${rec.firstAttempts}` : `Today’s postcard · ${place}`
     this.els.title.hidden = false
     this.els.app.dataset.state = 'title'
     this.els.title.classList.remove('is-leaving')
@@ -285,7 +286,7 @@ export class Game {
     this.persist()
     if (this.daily) {
       this.els.pieceNo.textContent = 'The Workbench'
-      this.els.pieceCollection.textContent = workbench.dayLabel(this.daily.date)
+      this.els.pieceCollection.textContent = this.theme ? `${workbench.dayLabel(this.daily.date)} · ${this.theme.place}` : workbench.dayLabel(this.daily.date)
       this.els.pieceName.textContent = level.name
     } else {
       const col = COLLECTIONS.find((c) => c.id === level.collection)!
@@ -392,6 +393,8 @@ export class Game {
       return
     }
     const res = save.recordCompletion(this.data, this.level.id, save.localDate(), deadCenter)
+    // A postcard's stamp is earned by the day's first sink, on the day.
+    const stampEarned = !!this.daily && this.daily.date === save.localDate() && !this.data.daily[this.daily.date]?.solved
     if (this.daily && this.daily.date === save.localDate()) {
       workbench.recordDailySink(this.data, this.daily.date, this.level.id, res.attempts, save.localDate())
       if (deadCenter) this.data.daily[this.daily.date].deadCenter = true
@@ -430,6 +433,7 @@ export class Game {
     if (res.newBest) detail += `. A new best (was ${res.previousBest}).`
     else if (!res.firstTime && p?.bestAttempts) detail += `. Best: ${p.bestAttempts}.`
     else detail += '.'
+    if (stampEarned && this.theme) detail += ` ${/^[AEIOU]/.test(this.theme.place) ? 'An' : 'A'} ${this.theme.place} stamp for ${workbench.dayLabel(this.daily!.date)}.`
     this.els.resultDetail.textContent = detail
     const idx = LEVELS.indexOf(this.level)
     const allSolved = LEVELS.every((l) => save.isSolved(this.data, l.id))
@@ -850,12 +854,15 @@ export class Game {
     const theme = this.theme
     if (!theme) {
       delete root.dataset.place
+      delete root.dataset.placeTone
       for (const n of names) root.style.removeProperty(n)
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0E1F33')
       return
     }
     const ui = theme.ui
     root.dataset.place = theme.id
+    if (ui.dark) root.dataset.placeTone = 'dark'
+    else delete root.dataset.placeTone
     const vars: Record<string, string> = {
       '--place-bg': ui.bg,
       '--place-backdrop': ui.backdrop,
@@ -1009,17 +1016,38 @@ export class Game {
     }
   }
 
+  /**
+   * Today's Workbench at the top of the Collection, as a postcard: the picture side is today's place,
+   * the back has the board, today's result, and this week's stamps (one per day, in each day's place).
+   */
   private workbenchCard(): string {
     const today = save.localDate()
     const n = workbench.dayNumber(today)
     const rec = this.data.daily[today]
     const streak = workbench.streak(this.data, today)
-    let status = 'Today\'s board. Your first run is your score.'
-    if (rec?.solved) status = `Sunk in ${rec.firstAttempts}${rec.deadCenter ? ', dead center' : ''}. A new board tomorrow.`
+    const place = THEMES[workbench.placeFor(today)]
+    let status = 'Your first run is your score, and earns the stamp.'
+    if (rec?.solved) status = `Sunk in ${rec.firstAttempts}${rec.deadCenter ? ', dead center' : ''}. Stamped. A new postcard tomorrow.`
     else if (rec && rec.attempts > 0) status = `${rec.attempts} attempt${rec.attempts === 1 ? '' : 's'} so far today.`
     const streakLine = streak > 1 ? `<span class="bench__streak">${streak} days running</span>` : ''
-    return `<section class="bench" aria-labelledby="bench-title"><button type="button" class="bench__card${rec?.solved ? ' is-solved' : ''}" id="btn-workbench" aria-describedby="bench-status"><span class="bench__kicker">The Workbench · ${workbench.dayLabel(today)}</span><span class="bench__title" id="bench-title">Workbench No. ${n}</span><span class="bench__status" id="bench-status">${status}</span>${streakLine}<span class="bench__go" aria-hidden="true">${rec?.solved ? 'Practise' : 'Play'} →</span></button></section>`
+    const week = workbench.weekOf(today)
+    let stamped = 0
+    const stamps = week
+      .map((d) => {
+        const th = THEMES[workbench.placeFor(d)]
+        const r = this.data.daily[d]
+        const day = workbench.dayLabel(d).slice(0, 2)
+        const state = r?.solved ? 'is-stamped' : d === today ? 'is-today' : d < today ? 'is-missed' : 'is-ahead'
+        if (r?.solved) stamped++
+        const face = r?.solved ? `<b>${r.firstAttempts}</b>` : ''
+        return `<span class="pc-stamp ${state}" style="--st:${th.ui.bg};--st-ink:${th.ui.ink}" title="${workbench.dayLabel(d)} · ${th.place}"><span class="pc-stamp__in">${face}</span><i>${day}</i></span>`
+      })
+      .join('')
+    const weekLine = `${stamped} of 7 stamps this week`
+    const view = `<span class="postcard__view" style="--pc-bg:${place.ui.bg};--pc-pattern:${place.ui.backdrop.replace(/"/g, "'")};--pc-ink:${place.ui.ink};--pc-accent:${place.ui.accent}" aria-hidden="true"><small>Greetings from the</small><strong>${place.place}</strong></span>`
+    return `<section class="bench" aria-labelledby="bench-title"><button type="button" class="bench__card postcard${rec?.solved ? ' is-solved' : ''}" id="btn-workbench" aria-describedby="bench-status bench-week">${view}<span class="postcard__back"><span class="bench__kicker">The Workbench · ${workbench.dayLabel(today)}</span><span class="bench__title" id="bench-title">Workbench No. ${n}</span><span class="bench__status" id="bench-status">${status}</span>${streakLine}<span class="pc-week" aria-hidden="true">${stamps}</span><span class="pc-week__label" id="bench-week">${weekLine}</span><span class="bench__go" aria-hidden="true">${rec?.solved ? 'Practise' : 'Play'} →</span></span></button></section>`
   }
+
 
   private closeCollection(focus = true) {
     this.els.collection.hidden = true
@@ -1130,6 +1158,7 @@ export class Game {
       launch: (shot: Shot) => this.launch(shot),
       speed: (k: number) => (this.timeScale = Math.max(0.1, Math.min(20, k))),
       place: () => this.theme?.id ?? null,
+      kickers: () => this.r.kickerState(),
       lamp: () => this.r.lampLevel,
       shotTime: () => (this.phase === 'rolling' ? this.phaseT : 0),
       title: () => !this.els.title.hidden,

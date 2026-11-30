@@ -12,7 +12,7 @@ const SHOP = { floor: '#8a6246', rail: '#5f402b', block: '#efe8db', post: '#c7a4
  */
 export function planSVG(level: LevelDef): string {
   const place = themeFor(level)
-  const c = place?.plan ?? SHOP
+  const c = place ? { ...place.plan, ...place.planFor?.(level) } : SHOP
   const { w, h } = level.size
   const m = RAIL_T + 0.6
   const vw = w + m * 2

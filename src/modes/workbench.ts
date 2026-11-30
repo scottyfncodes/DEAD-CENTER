@@ -1,5 +1,6 @@
 import type { LevelDef } from '../levels/types'
 import type { DailyRecord, SaveData } from '../game/save'
+import type { ThemeId } from '../themes/types'
 
 /**
  * The Workbench: a fresh board every day, the same for everyone on a given date.
@@ -29,6 +30,32 @@ export function dayLabel(date: string): string {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 
+/**
+ * Today's postcard: each day's board is sent from a place, in turn. The board itself (its geometry
+ * and its verified shot) is untouched; only where it is, and what's written on the back, changes.
+ */
+export const POSTCARD_PLACES: readonly ThemeId[] = ['seaside', 'desert', 'diner', 'arcade']
+
+/** What's written on the back of the postcard from each place. */
+export const POSTCARD_LINES: Record<ThemeId, string> = {
+  seaside: 'Wish you were here.',
+  desert: 'Weather’s lovely. Wish you were here.',
+  diner: 'Food’s good. Wish you were here.',
+  arcade: 'Lost a quarter. Wish you were here.',
+}
+
+/** The place a date's postcard comes from. */
+export function placeFor(date: string): ThemeId {
+  return POSTCARD_PLACES[(dayNumber(date) - 1) % POSTCARD_PLACES.length]
+}
+
+/** The seven dates (Monday to Sunday) of the week containing a date. */
+export function weekOf(date: string): string[] {
+  const t = utc(date)
+  const monday = t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000
+  return Array.from({ length: 7 }, (_, i) => new Date(monday + i * 86400000).toISOString().slice(0, 10))
+}
+
 let boards: Promise<LevelDef[]> | null = null
 /** The generated boards (loaded once, on first use). */
 export function loadBoards(): Promise<LevelDef[]> {
@@ -41,7 +68,8 @@ export function boardFor(date: string, stock: readonly LevelDef[]): LevelDef {
   if (!stock.length) throw new Error('no Workbench boards')
   const n = dayNumber(date)
   const base = stock[(n - 1) % stock.length]
-  return { ...base, id: `workbench-${date}`, number: n, name: `Workbench No. ${n}`, collection: 'workbench' }
+  const theme = placeFor(date)
+  return { ...base, id: `workbench-${date}`, number: n, name: `Workbench No. ${n}`, collection: 'workbench', theme, tagline: POSTCARD_LINES[theme] }
 }
 
 /** Consecutive days, ending today or yesterday, on which the day's board was sunk. */

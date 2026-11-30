@@ -10,7 +10,7 @@ import type { PlaceLines } from '../game/voice'
  * odd remark. Physics never reads a theme; a theme never changes a collider.
  */
 
-export type ThemeId = 'seaside' | 'desert' | 'diner'
+export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade'
 
 /** The four kinds of thing a ball can hit. Each theme gives each one a look and a sound. */
 export type Part = HitPart
@@ -30,6 +30,8 @@ export interface ThemeUI {
   paper: string
   /** Browser chrome colour (meta theme-color). */
   chrome: string
+  /** A dark place (light ink on a dark backdrop). */
+  dark?: boolean
 }
 
 export interface ThemeLook {
@@ -55,9 +57,29 @@ export interface ThemeLook {
   headroom: number
 }
 
+/** A kicker the renderer animates when it is struck: the ring swells, the light (if any) flashes. */
+export interface PlanColours {
+  floor: string
+  rail: string
+  block: string
+  post: string
+  bar: string
+  ring: string
+  hole: string
+}
+
+export interface KickerHandle {
+  x: number
+  y: number
+  ring: THREE.Object3D
+  flash?: THREE.MeshStandardMaterial
+}
+
 export interface BoardBuild {
   /** Materials that glow briefly when the ball drops. */
   glow: THREE.MeshStandardMaterial[]
+  /** Kickers on the board, so a hit can make the right one jump. */
+  kickers?: KickerHandle[]
 }
 
 export interface Theme {
@@ -67,7 +89,9 @@ export interface Theme {
   ui: ThemeUI
   look: ThemeLook
   /** Colours for the Collection's little plans. */
-  plan: { floor: string; rail: string; block: string; post: string; bar: string; ring: string; hole: string }
+  plan: PlanColours
+  /** Per-board plan colours, for a place whose boards differ (the arcade's cabinets). */
+  planFor?(level: LevelDef): Partial<PlanColours>
   /** Model and dress the board into `g`. Colliders come from the level; this only draws. */
   build(level: LevelDef, g: THREE.Group): BoardBuild
   sound: { voices: Record<Part, VoiceId>; fall: FallId; bell: BellId }

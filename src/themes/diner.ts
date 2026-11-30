@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { LevelDef } from '../levels/types'
 import { canvasTexture, chrome, lathe, paint, put, roundedBox, signTexture, strataTexture, w3 } from '../render/kit'
-import { barCylinder, corners, DEPTH, diorama, HEADROOM, MARGIN, RAIL_TOP } from './diorama'
+import { feltTexture } from '../render/textures'
+import { barCylinder, barPosts, corners, DEPTH, diorama, HEADROOM, MARGIN, RAIL_TOP } from './diorama'
 import type { Theme } from './types'
 
 /**
@@ -73,6 +74,9 @@ function build(level: LevelDef, g: THREE.Group) {
     }),
     rail: cherry,
     pocket: { rings: [[C.cream, 0.1], [C.cherry, 0.17], [C.cream, 0.1], [C.cherry, 0.09]], rim, cup: 0x221d24, cupFloor: 0x1a161c },
+    // Baize panels are a cherry rug; slopes keep their chevrons in this place's light.
+    felt: paint(0xffffff, 0.95, { map: feltTexture(256, [150, 44, 52]) }),
+    slopeTint: 0xf6ead6,
     plate: { bg: '#2b2a33', ink: '#fff8ec', border: '#d8363c' },
   })
 
@@ -132,7 +136,10 @@ function build(level: LevelDef, g: THREE.Group) {
   }
 
   // Chrome foot rails, if a diner board ever needs a bar.
-  for (const s of level.bars ?? []) g.add(barCylinder(s, 0.5, steel))
+  for (const s of level.bars ?? []) {
+    g.add(barCylinder(s, 0.5, steel))
+    barPosts(g, s, 0.5, steel)
+  }
 
   dress(level, g, { steel, cherry })
   return { glow: [rim] }
@@ -258,7 +265,7 @@ export const diner: Theme = {
   },
   plan: { floor: '#e6e3d2', rail: '#d8363c', block: '#eaf4ee', post: '#d8363c', bar: '#cdd5d8', ring: '#d8363c', hole: '#221d24' },
   build,
-  sound: { voices: { rail: 'vinyl', block: 'formica', post: 'cushion', bar: 'chrome' }, fall: 'linen', bell: 'service' },
+  sound: { voices: { rail: 'vinyl', block: 'formica', post: 'cushion', kicker: 'cushion', bar: 'chrome' }, fall: 'linen', bell: 'service' },
   lines: {
     first: ['Table for one. Pull back, let go.'],
     hello: ['Table for one?', 'Coffee’s fresh.', 'Sit anywhere.'],
