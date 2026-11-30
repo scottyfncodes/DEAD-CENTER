@@ -16,7 +16,13 @@ The direction is **approved** (Phase 1). These decisions are settled:
 | **Cosmetic balls are only cosmetic** | Steel, Marble, Gumball, Moon: same size, weight and roll. |
 | **Nothing that plays changes** | Converting a collection never changes its geometry, physics, difficulty, numbering, progression or saves. Tests pin all of it. |
 
-**Phase 2** (this release) converts the first shop collection, **Live Rubber → the Arcade** (Nos. 40–42), and completes the **Workbench postcard**, so the direction can be judged as a system. The other collections convert only after that review.
+| Phase | Converted | Status |
+|---|---|---|
+| 1 | Day Trips (Nos. 52–54): Seaside, Desert, Diner | Approved |
+| 2 | Live Rubber → **the Arcade** (Nos. 40–42); the Workbench postcard | Approved |
+| 3 | Under Glass → **the Village** (the Winter Village, Nos. 37–39); the Village joins the postcards | This release |
+
+Collections convert one at a time, each reviewed before the next.
 
 ---
 
@@ -116,7 +122,7 @@ Live Rubber is three boards about one mechanic: kickers, brass posts in live rub
 
 ## 10. The Workbench postcard
 
-The daily board is a **postcard from a place**: seaside, desert, diner and arcade in turn (`POSTCARD_PLACES`). The board itself (its geometry and its verified shot) is never touched; only where it is, and what's written on the back, changes.
+The daily board is a **postcard from a place**, in turn (`POSTCARD_ERAS`). The board itself (its geometry and its verified shot) is never touched; only where it is, and what's written on the back, changes.
 
 - **The board** is dressed in the day's place, including baize (drifted sand, scrub, a cherry rug, arcade carpet) and slopes (chevrons washed in the place's light). The label reads *The Workbench · Thu 3 Dec · Arcade*, and the back of the card says *Lost a quarter. Wish you were here.*
 - **The stamp:** the day's first sink, on the day, earns that place's stamp. The result card says so: *An Arcade stamp for Thu 3 Dec.*
@@ -125,7 +131,54 @@ The daily board is a **postcard from a place**: seaside, desert, diner and arcad
 
 No new save data: the place comes from the date, and the stamps from the daily records that were already kept.
 
-## 11. Converting a collection: the playbook
+**Adding a place never moves an old postcard.** Because a day's place is worked out from its date, the rotation is kept in eras. Each new era *continues* the previous one: on its first day it gives the place the old rotation would have, then runs on with the new place included. Nothing changes until the new place's first turn, which is always after its release, and a test checks every earlier date.
+
+| Era | From | Rotation | First new postcard |
+|---|---|---|---|
+| Phase 2 | Sun 22 Nov 2026 (No. 1) | Seaside, Desert, Diner, Arcade | |
+| Phase 3 | Tue 1 Dec 2026 | Seaside, Desert, Diner, Arcade, **Village** | Fri 4 Dec 2026 |
+
+## 11. Phase 3: Under Glass becomes the Village
+
+**The Winter Village**, called **Village** wherever space is short (labels, stamps, navigation). It's a small village in the hour after sunset, and the collection had named it already: *The Rink*, *Black Ice*, *Thin Ice*.
+
+**Things show what they do.**
+
+| Part | In the Village | What it tells you |
+|---|---|---|
+| Glass (fast) | **Ice**: dark blue-black and glossy, with a cold sheen | Slick and fast. It's dark on purpose, so the silver ball stands out. |
+| Baize (slow) | **A snow drift**: smooth, bright, a line of footprints that gives up | The ball will bog down. |
+| Blocks | **Dry-stone walls** with a snow cap | Hard. |
+| Rails | **Timber fences** with a ridge of snow along the top | The edge of the green. |
+| Posts | **Cast-iron street lamps**: the fluted base is the post; the lantern is lit and stays inside its footprint | Hard, ringing; a warm pool of light marks each one. |
+| Openings | **The edge of the pond**, cut through snow and earth | You can go over. |
+| Pocket | **A curling target** painted on the ice (button, red, white, blue) | The bullseye, in its most natural form. |
+| Floor | **Worn setts** with snow in the joints | Ordinary ground, mid-toned and calm. |
+
+**Each board is a different hour** of the same evening, with its own page colour, ice and one detail of its own:
+
+| No. | Board | Hour | Ice | Its own detail | Line at the door |
+|---|---|---|---|---|---|
+| 37 | The Rink | Early evening | Swept, with skate arcs | Bench with abandoned skates; a string of bulbs over the open end; PLEASE SKATE CLOCKWISE | *Please skate clockwise.* |
+| 38 | Black Ice | Night | Near-black | A yellow GRIT bin, full; ICY ROAD sign; a street lamp in its pool of light | *Gritter due Tuesday.* |
+| 39 | Thin Ice | Before dawn | Pale, with hairline cracks and trapped bubbles | An ice-fishing stool and bucket, well off the ice; DANGER: THIN ICE | *Thin ice. Proceed anyway.* |
+
+Shared details: a snowman on a far corner (looking the other way), a lost red mitten, a lit cottage window and a thermometer at −4° on the cut face. The cut face shows a pond (ice, dark water, mud) or a lane (tarmac, gravel, earth). Snow falls on the backdrop only, never over the board, and nothing moves.
+
+**Sound: the quietest place in the game.** Fences knock dully with a puff of snow; stone walls tock; lamp posts clang low and die quickly in the cold; railings ting. A fall is a soft flump into a snowbank, and a sink is one strike of a distant church bell. **Words:** "Mind how you go.", "Into the snowbank.", "Someone will find it in spring.", "Steady. It's icy.", "Somebody grit that.", "Kettle's on somewhere."
+
+**Ball visibility, measured.** The ball's mean brightness against its surroundings, from rendered frames with the ball resting on each surface. The approved boards measure 1.2–1.6:1; the ball reads mainly by its highlights and shadow. Every Village surface meets or beats that range:
+
+| Surface | Contrast |
+|---|---|
+| Black ice (No. 38) | 4.2:1 |
+| Swept ice (No. 37) | 2.5–2.8:1 |
+| Setts | 2.2–2.3:1 |
+| Thin ice (No. 39) | 1.8–2.0:1 |
+| Snow drift (No. 38) | 1.6:1 |
+| *Approved, for reference: Diner tile 1.6, Boardwalk 1.4, Desert 1.4, Arcade 1.3, Shop walnut 1.2* | |
+
+## 12. Converting a collection: the playbook
 
 1. **Read the mechanic first.** Choose a place whose everyday objects already behave like it (kickers → pop bumpers). If nothing fits, the place is wrong.
 2. **Give each part one honest look:** the thing that kicks looks lively and lit; the thing that's dead looks matte and still; the thing that's open is a real gap.
@@ -134,7 +187,7 @@ No new save data: the place comes from the date, and the stamps from the daily r
 5. **Pin the geometry, numbers and shots in tests before touching the look.**
 6. **Check it on a phone,** in motion, including a hit, a sink and a miss.
 
-## 12. How it is built
+## 13. How it is built
 
 - `src/themes/`: one file per place. A theme supplies its palette, lighting, plan colours, sounds, words and a `build()` that draws the board. Physics never reads a theme.
 - `src/themes/diorama.ts`: the shared bones (cutaway block, rails on their own slices of ground, the bullseye, the name plate). This keeps the family together.
@@ -142,10 +195,16 @@ No new save data: the place comes from the date, and the stamps from the daily r
 - `src/render/scene.ts`: a board with a theme is built by its place, in daylight; any other board is built as before, in the shop. Switching restores the lamp, desk, plinth and tone mapping exactly.
 
 - `src/themes/arcade.ts`: the Arcade. Each board's cabinet (`CABINETS`); a pop bumper hands the renderer its ring and lamp, so a hit makes it swell and flash.
-- `src/modes/workbench.ts`: `placeFor(date)`, `POSTCARD_LINES`, `weekOf(date)`.
+- `src/themes/village.ts`: the Village. Each board's hour (`HOURS`): page colour, kind of ice, ground under the cut face, sign and detail.
+- `src/themes/diorama.ts`: every place can draw baize, slopes and ice (glass) panels in its own materials.
+- `src/modes/workbench.ts`: `placeFor(date)`, `POSTCARD_ERAS`, `POSTCARD_LINES`, `weekOf(date)`.
 
-## 13. Next, after the Phase 2 review
+## 14. Open items
 
-1. **Convert the remaining collections, by mechanic:** Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); Under Glass → a **snowy village** (frozen ponds that barely slow you, snowman posts); On the Tilt → a **ski slope**; Bent Brass → a **marble run**; Underground → a **subway** (tunnel mouths as station entrances). The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
+- **Collection names vs place names (flagged; a separate pass after Phase 3).** Converted boards show their place in play ("Arcade", "Village"), while the Collection still groups them under the shop's collection names ("Live Rubber", "Under Glass"). The recommendation: name a converted collection after its place (*XIV · The Arcade*, *XIII · The Village*), with the mechanic as a small subtitle (*live rubber*, *ice and snow*). Unconverted collections keep their names. Deliberately not touched in Phase 3.
+
+## 15. Next, after the Phase 3 review
+
+1. **Convert the remaining collections, by mechanic:** Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); On the Tilt → a **ski slope**; Bent Brass → a **marble run**; Underground → a **subway** (tunnel mouths as station entrances). The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
 2. **More postcard places** as collections convert, so the week stays varied.
 3. **Ambient beds per place** (surf, wind, diner murmur, arcade hum), very low and off by default.

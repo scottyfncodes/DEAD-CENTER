@@ -48,8 +48,6 @@ describe('the Workbench', () => {
 
   it('sends each day\'s board as a postcard from a place, in turn, without touching the board', () => {
     expect(placeFor('2026-11-22')).toBe('seaside')
-    expect(POSTCARD_PLACES.map((_, i) => placeFor(`2026-11-${22 + i}`))).toEqual([...POSTCARD_PLACES])
-    expect(placeFor('2026-11-26')).toBe('seaside')
     for (const p of POSTCARD_PLACES) {
       expect(THEMES[p]).toBeTruthy()
       expect(POSTCARD_LINES[p]).toMatch(/Wish you were here\.$/)
@@ -61,6 +59,24 @@ describe('the Workbench', () => {
     const base = stock[3]
     expect(card.solution).toEqual(base.solution)
     expect({ ...card, id: base.id, name: base.name, collection: base.collection, theme: undefined, tagline: undefined }).toEqual({ ...base, theme: undefined, tagline: undefined })
+  })
+
+  it('a new place never moves an old postcard: every day up to its first turn keeps the place it had', () => {
+    // The rotation as it shipped in Phase 2: four places from day 1.
+    const phase2 = ['seaside', 'desert', 'diner', 'arcade']
+    const day = (from: string, n: number) => new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10) + n)).toISOString().slice(0, 10)
+    // Every date from day 1 through Thu 3 Dec is unchanged (stamps already earned, and the days in play anywhere today).
+    for (let i = 0; ; i++) {
+      const d = day('2026-11-22', i)
+      if (d > '2026-12-03') break
+      expect(placeFor(d), d).toBe(phase2[(dayNumber(d) - 1) % 4])
+    }
+    // The Village's first postcard is Fri 4 Dec; from then on every place comes round once in five days.
+    expect(placeFor('2026-12-04')).toBe('village')
+    for (let start = 0; start < 60; start += 5) {
+      const week = Array.from({ length: 5 }, (_, i) => placeFor(day('2026-12-04', start + i)))
+      expect(new Set(week).size, week.join()).toBe(5)
+    }
   })
 
   it('lays out the week for the stamps, Monday to Sunday', () => {

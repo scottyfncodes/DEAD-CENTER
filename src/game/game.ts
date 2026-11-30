@@ -859,7 +859,7 @@ export class Game {
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0E1F33')
       return
     }
-    const ui = theme.ui
+    const ui = { ...theme.ui, ...theme.uiFor?.(this.level) }
     root.dataset.place = theme.id
     if (ui.dark) root.dataset.placeTone = 'dark'
     else delete root.dataset.placeTone
@@ -979,7 +979,8 @@ export class Game {
         const mastery = `<span class="piece__mastery"><span class="m${p?.aced ? ' is-on' : ''}" title="Aced: sunk on a first attempt">1</span><span class="m${p?.deadCenter ? ' is-on' : ''}" title="Dead center">◎</span></span>`
         const said = [status, p?.aced ? 'aced' : '', p?.deadCenter ? 'dead center' : ''].filter(Boolean).join(', ')
         const th = themeFor(l)
-        const placeStyle = th ? ` style="--plan-bg:${th.ui.bg};--plan-pattern:${th.ui.backdrop.replace(/"/g, "'")}"` : ''
+        const thUI = th ? { ...th.ui, ...th.uiFor?.(l) } : null
+        const placeStyle = thUI ? ` style="--plan-bg:${thUI.bg};--plan-pattern:${thUI.backdrop.replace(/"/g, "'")}"` : ''
         html.push(
           `<button type="button" class="piece${th ? ' piece--place' : ''}${solvedP ? ' is-solved' : ''}${l.id === this.level.id && !this.daily ? ' is-current' : ''}" data-piece="${l.id}"${placeStyle} aria-label="No. ${no}, ${l.name}${th ? `, ${th.place}` : ''}. ${said}."><span class="piece__plan">${planSVG(l)}</span><span class="piece__no">NO. ${no}${mastery}</span><span class="piece__name">${l.name}</span><span class="piece__status"><span class="mark" aria-hidden="true"></span>${status}</span></button>`,
         )
@@ -1137,6 +1138,13 @@ export class Game {
       levels: () => LEVELS.map((l) => l.id),
       solution: () => this.level.solution,
       ball: () => ({ ...this.pos }),
+      /** Draw the ball at a board point (no physics): for checking how it reads on each surface. Returns its screen centre and radius. */
+      placeBall: (x: number, y: number) => {
+        this.r.setBall(x, y)
+        const c = this.r.boardToScreen(x, y)
+        const e = this.r.boardToScreen(x + BALL_R, y)
+        return { x: c.x, y: c.y, r: Math.hypot(e.x - c.x, e.y - c.y) }
+      },
       /** Screen point of the ball, and where to drag to for a given shot. */
       dragFor: (shot: Shot) => {
         const b = this.r.boardToScreen(this.level.ball.x, this.level.ball.y)

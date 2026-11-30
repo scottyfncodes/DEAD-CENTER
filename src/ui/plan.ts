@@ -2,9 +2,10 @@ import { BAR_R, BALL_R, POCKET_R, RAIL_T, TUNNEL_R } from '../physics/constants'
 import { buildRails } from '../physics/world'
 import type { LevelDef } from '../levels/types'
 import { themeFor } from '../themes'
+import type { PlanColours } from '../themes/types'
 
 /** The shop's colours for a plan; a Day Trip draws in its own place's colours. */
-const SHOP = { floor: '#8a6246', rail: '#5f402b', block: '#efe8db', post: '#c7a466', bar: '#c7a466', ring: '#c7a466', hole: '#241a13' }
+const SHOP: PlanColours = { floor: '#8a6246', rail: '#5f402b', block: '#efe8db', post: '#c7a466', bar: '#c7a466', ring: '#c7a466', hole: '#241a13' }
 
 /**
  * A small top-down plan of a piece, drawn like an architect's sheet: walnut
@@ -24,7 +25,7 @@ export function planSVG(level: LevelDef): string {
   parts.push(`<rect x="${X(0)}" y="${Y(h)}" width="${w}" height="${h}" rx="0.25" fill="${c.floor}"/>`)
   // Surfaces first, under everything: baize panels, then sloped panels with chevrons pointing downhill.
   for (const f of level.felts ?? []) {
-    parts.push(`<rect x="${X(f.x - f.w / 2)}" y="${Y(f.y + f.h / 2)}" width="${f.w}" height="${f.h}" rx="0.12" fill="#3d5a48"/>`)
+    parts.push(`<rect x="${X(f.x - f.w / 2)}" y="${Y(f.y + f.h / 2)}" width="${f.w}" height="${f.h}" rx="0.12" fill="${c.felt ?? '#3d5a48'}"/>`)
   }
   for (const s of level.slopes ?? []) {
     parts.push(`<rect x="${X(s.x - s.w / 2)}" y="${Y(s.y + s.h / 2)}" width="${s.w}" height="${s.h}" rx="0.12" fill="#b48a5a"/>`)
@@ -48,7 +49,7 @@ export function planSVG(level: LevelDef): string {
     }
   }
   for (const g of level.glass ?? []) {
-    parts.push(`<rect x="${X(g.x - g.w / 2)}" y="${Y(g.y + g.h / 2)}" width="${g.w}" height="${g.h}" rx="0.12" fill="#4b7b88" stroke="#a9d2d9" stroke-width="0.1"/>`)
+    parts.push(`<rect x="${X(g.x - g.w / 2)}" y="${Y(g.y + g.h / 2)}" width="${g.w}" height="${g.h}" rx="0.12" fill="${c.glass ?? '#4b7b88'}" stroke="#a9d2d9" stroke-width="0.1"/>`)
   }
   for (const r of buildRails(level)) {
     parts.push(`<rect x="${X(r.cx - r.hx)}" y="${Y(r.cy + r.hy)}" width="${r.hx * 2}" height="${r.hy * 2}" rx="${place ? 0.42 : 0.3}" fill="${c.rail}"/>`)

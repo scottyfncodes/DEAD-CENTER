@@ -10,11 +10,11 @@ import type { Material } from '../physics/constants'
 type Partial = [freq: number, decay: number, amp: number, glide?: number]
 
 /** A contact voice: the shop's materials, and the things the Day Trips are made of. */
-export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome' | 'bumper' | 'cabinet' | 'guide'
+export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome' | 'bumper' | 'cabinet' | 'guide' | 'fence' | 'stone' | 'lamppost' | 'railing'
 /** Where a ball goes when it leaves the board. */
-export type FallId = 'linen' | 'splash' | 'sand' | 'coin'
+export type FallId = 'linen' | 'splash' | 'sand' | 'coin' | 'snow'
 /** The little completion note. */
-export type BellId = 'counter' | 'buoy' | 'chime' | 'service' | 'replay'
+export type BellId = 'counter' | 'buoy' | 'chime' | 'service' | 'replay' | 'church'
 
 interface Voice {
   partials: Partial[]
@@ -171,6 +171,41 @@ const VOICES: Record<VoiceId, Voice> = {
     ],
     click: { type: 'lowpass', f: 1700, dur: 0.014, amp: 0.55 },
     glide: 0.06,
+  },
+  // Village: snow muffles everything. Short, low and soft, the quietest place in the game.
+  fence: {
+    partials: [
+      [132, 0.05, 1],
+      [290, 0.03, 0.3],
+    ],
+    // The knock, then a soft puff of snow off the top board.
+    click: { type: 'lowpass', f: 650, dur: 0.06, amp: 0.7 },
+    glide: 0.1,
+  },
+  stone: {
+    partials: [
+      [220, 0.035, 1],
+      [470, 0.022, 0.32],
+      [990, 0.012, 0.1],
+    ],
+    click: { type: 'lowpass', f: 1200, dur: 0.02, amp: 0.6 },
+  },
+  lamppost: {
+    // Cast iron: a low clang, quick to die in the cold, with a faint frosty shimmer.
+    partials: [
+      [392, 0.14, 1],
+      [1046, 0.09, 0.3],
+      [2637, 0.05, 0.12],
+      [5274, 0.03, 0.04],
+    ],
+    click: { type: 'lowpass', f: 2200, dur: 0.012, amp: 0.4 },
+  },
+  railing: {
+    partials: [
+      [880, 0.08, 1],
+      [2210, 0.05, 0.28],
+    ],
+    click: { type: 'highpass', f: 2600, dur: 0.008, amp: 0.25 },
   },
 }
 
@@ -409,6 +444,13 @@ export class Sound {
           this.partial(ctx, at + 0.16 + i * 0.11, f * 2.76, 0.2, 0.012, m)
         })
         break
+      case 'church':
+        // One strike of a church bell across the village: low, slow, a long fade.
+        this.partial(ctx, at, 293.7, 1.4, 0.05, m)
+        this.partial(ctx, at, 293.7 * 2.0, 0.9, 0.018, m)
+        this.partial(ctx, at, 293.7 * 2.4, 0.7, 0.016, m)
+        this.partial(ctx, at, 293.7 * 3.0, 0.4, 0.008, m)
+        break
       case 'service':
         // Ding. Order up.
         this.partial(ctx, at, 2349, 0.7, 0.07, m)
@@ -441,6 +483,13 @@ export class Sound {
         this.partial(ctx, at + dt, 6100 - i * 500, 0.02, 0.02, m)
       })
       this.partial(ctx, at + 0.2, 160, 0.05, 0.1, m, 0.2)
+      return
+    }
+    if (kind === 'snow') {
+      // Into the snowbank: a soft flump and a little crunch.
+      this.partial(ctx, at, 75, 0.07, 0.12, m, 0.3)
+      this.burst(ctx, at, 'lowpass', 520, 0.18, 0.2)
+      this.burst(ctx, at + 0.04, 'bandpass', 2400, 0.05, 0.05, 1.5)
       return
     }
     if (kind === 'sand') {

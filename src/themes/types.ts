@@ -10,7 +10,7 @@ import type { PlaceLines } from '../game/voice'
  * odd remark. Physics never reads a theme; a theme never changes a collider.
  */
 
-export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade'
+export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade' | 'village'
 
 /** The four kinds of thing a ball can hit. Each theme gives each one a look and a sound. */
 export type Part = HitPart
@@ -66,6 +66,9 @@ export interface PlanColours {
   bar: string
   ring: string
   hole: string
+  /** Baize and glass panels, where a place shows them as something else (snow, ice). */
+  felt?: string
+  glass?: string
 }
 
 export interface KickerHandle {
@@ -90,6 +93,8 @@ export interface Theme {
   look: ThemeLook
   /** Colours for the Collection's little plans. */
   plan: PlanColours
+  /** Per-board page colours, for a place whose boards differ (the Village's hours). */
+  uiFor?(level: LevelDef): Partial<ThemeUI>
   /** Per-board plan colours, for a place whose boards differ (the arcade's cabinets). */
   planFor?(level: LevelDef): Partial<PlanColours>
   /** Model and dress the board into `g`. Colliders come from the level; this only draws. */

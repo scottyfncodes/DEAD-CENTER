@@ -3,7 +3,7 @@ import { BAR_R, POCKET_R, RAIL_T } from '../physics/constants'
 import { buildRails, type Rail } from '../physics/world'
 import type { Bar, LevelDef } from '../levels/types'
 import { boxUV, bullseye, canvasTexture, panelGeometry, plinth, put, roundedBox, w3, type PocketStyle } from '../render/kit'
-import { slopeTexture } from '../render/textures'
+import { glassTexture, slopeTexture } from '../render/textures'
 
 /**
  * The shared construction of every new board: a cutaway block of its place,
@@ -33,6 +33,8 @@ export interface DioramaStyle {
   slopeTint: THREE.ColorRepresentation
   /** The longest the name plate may be (room for things beside it on the cut face). */
   plateMax?: number
+  /** Glass panels (the ball barely slows): this place's slick surface, drawn per panel. Defaults to the shop's polished glass. */
+  glass?: (panel: { x: number; y: number; w: number; h: number }) => THREE.Material
 }
 
 /** Plinth, rails (each standing on its own slice of ground), pocket and plate. */
@@ -62,6 +64,13 @@ export function diorama(level: LevelDef, g: THREE.Group, s: DioramaStyle): Rail[
     const mat = new THREE.MeshStandardMaterial({ map: slopeTexture(sl.w, sl.h, sl.dir), color: s.slopeTint, roughness: 0.6, envMapIntensity: 0.4 })
     const m = new THREE.Mesh(panelGeometry(sl, level.pocket, POCKET_R + 0.09), mat)
     m.position.y = 0.002
+    m.receiveShadow = true
+    g.add(m)
+  }
+  for (const gl of level.glass ?? []) {
+    const mat = s.glass?.(gl) ?? new THREE.MeshPhysicalMaterial({ map: glassTexture(gl.w, gl.h), roughness: 0.08, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.2 })
+    const m = new THREE.Mesh(panelGeometry(gl, level.pocket, POCKET_R + 0.09), mat)
+    m.position.y = 0.0025
     m.receiveShadow = true
     g.add(m)
   }
