@@ -20,7 +20,8 @@ Boards are becoming **places**: miniature tabletop playgrounds, each a cutaway d
 
 - **Day Trips** (Nos. 52–54, from the title): The Boardwalk (seaside), Nowhere in Particular (desert), Blue Plate Special (diner).
 - **Live Rubber is the Arcade** (Nos. 40–42): three tabletop pinball cabinets whose kickers are pop bumpers that swell and flash. Geometry, physics and numbers are unchanged.
-- **The Workbench is a postcard:** each day's board is sent from a place, and the day's first sink earns its stamp. The Collection shows the week's stamps.
+- **Under Glass is the Village** (the Winter Village, Nos. 37–39): ice that's dark and fast, snow drifts that slow you, stone walls, street lamps and a curling target for a pocket, each board at a different hour. Geometry, physics and numbers are unchanged.
+- **The Workbench is a postcard:** each day's board is sent from a place (now including the Village), and the day's first sink earns its stamp. The Collection shows the week's stamps. Adding a place never changes an earlier day's postcard.
 - **Cosmetic balls** (Steel, Marble, Gumball, Moon) in the Collection; all roll the same.
 
 Every other collection is still in the shop, unchanged.

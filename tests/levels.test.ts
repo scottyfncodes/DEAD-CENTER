@@ -35,7 +35,28 @@ describe('the Collection', () => {
       expect(l.tagline).toBeTruthy()
     }
     // Live Rubber is the first shop collection converted into a place; the rest are still in the shop.
-    for (const l of LEVELS.filter((x) => x.collection !== 'trips' && x.collection !== 'rubber')) expect(themeFor(l)).toBeNull()
+    for (const l of LEVELS.filter((x) => !['trips', 'rubber', 'glass'].includes(x.collection))) expect(themeFor(l)).toBeNull()
+  })
+
+  it('Under Glass is the Village, with its numbers, boards and shots exactly as they were', () => {
+    const glass = LEVELS.filter((l) => l.collection === 'glass')
+    expect(glass.map((l) => [l.number, l.id, l.theme])).toEqual([
+      [37, 'the-rink', 'village'],
+      [38, 'black-ice', 'village'],
+      [39, 'thin-ice', 'village'],
+    ])
+    // Everything that plays, as shipped before the Village. Any change here changes a puzzle.
+    const plays = (l: (typeof glass)[number]) => {
+      const { theme, tagline, ...rest } = l
+      void theme
+      void tagline
+      return rest
+    }
+    expect(glass.map(plays)).toEqual([
+      { id: 'the-rink', number: 37, name: 'The Rink', collection: 'glass', size: { w: 11, h: 20 }, ball: { x: 5.5, y: 2.6 }, pocket: { x: 5.5, y: 15.6 }, glass: [{ x: 5.5, y: 10, w: 11, h: 10 }], blocks: [{ x: 1.75, y: 10, w: 3.5, h: 0.9 }, { x: 9.25, y: 10, w: 3.5, h: 0.9 }], openings: [{ side: 'far', from: 2, to: 9 }], difficulty: 2, solution: { angle: 90, power: 0.157 } },
+      { id: 'black-ice', number: 38, name: 'Black Ice', collection: 'glass', size: { w: 11, h: 21 }, ball: { x: 3, y: 2.6 }, pocket: { x: 8, y: 17.6 }, glass: [{ x: 5.5, y: 7, w: 11, h: 4 }, { x: 5.5, y: 14, w: 11, h: 4 }], felts: [{ x: 5.5, y: 10.5, w: 11, h: 3 }], posts: [{ x: 6.6, y: 14, r: 0.7 }], openings: [{ side: 'far', from: 0, to: 11 }], difficulty: 3, solution: { angle: 54.75, power: 0.483 } },
+      { id: 'thin-ice', number: 39, name: 'Thin Ice', collection: 'glass', size: { w: 12, h: 20 }, ball: { x: 9.4, y: 2.6 }, pocket: { x: 2.6, y: 16.4 }, glass: [{ x: 6, y: 10, w: 12, h: 20 }], blocks: [{ x: 3.6, y: 11, w: 7.2, h: 0.9 }], openings: [{ side: 'far', from: 0, to: 12 }], difficulty: 4, solution: { angle: 160.8, power: 0.476 } },
+    ])
   })
 
   it('Live Rubber is the Arcade, with its numbers, boards and shots exactly as they were', () => {

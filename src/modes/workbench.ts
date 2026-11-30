@@ -34,7 +34,26 @@ export function dayLabel(date: string): string {
  * Today's postcard: each day's board is sent from a place, in turn. The board itself (its geometry
  * and its verified shot) is untouched; only where it is, and what's written on the back, changes.
  */
-export const POSTCARD_PLACES: readonly ThemeId[] = ['seaside', 'desert', 'diner', 'arcade']
+interface Era {
+  /** The first date (YYYY-MM-DD) this rotation applies to. */
+  from: string
+  places: readonly ThemeId[]
+}
+
+/**
+ * The rotation, in eras. A day's place is worked out from its date (nothing is saved), so a new
+ * place must never change any day already seen. Each era therefore *continues* the previous one:
+ * on its first day it gives the place the old rotation would have, and runs on from there. Places
+ * only differ from the first day the new place comes round, which is always after its release.
+ */
+export const POSTCARD_ERAS: readonly Era[] = [
+  { from: EPOCH, places: ['seaside', 'desert', 'diner', 'arcade'] },
+  // Phase 3: the Village joins. Same as before through Thu 3 Dec; the Village's first postcard is Fri 4 Dec.
+  { from: '2026-12-01', places: ['seaside', 'desert', 'diner', 'arcade', 'village'] },
+]
+
+/** Every place in the current rotation. */
+export const POSTCARD_PLACES: readonly ThemeId[] = POSTCARD_ERAS[POSTCARD_ERAS.length - 1].places
 
 /** What's written on the back of the postcard from each place. */
 export const POSTCARD_LINES: Record<ThemeId, string> = {
@@ -42,11 +61,22 @@ export const POSTCARD_LINES: Record<ThemeId, string> = {
   desert: 'Weather’s lovely. Wish you were here.',
   diner: 'Food’s good. Wish you were here.',
   arcade: 'Lost a quarter. Wish you were here.',
+  village: 'Cold, but lovely. Wish you were here.',
+}
+
+function placeInEra(date: string, era: number): ThemeId {
+  const e = POSTCARD_ERAS[era]
+  if (era === 0) return e.places[(dayNumber(date) - 1) % e.places.length]
+  const start = e.places.indexOf(placeInEra(e.from, era - 1))
+  const days = Math.round((utc(date) - utc(e.from)) / 86400000)
+  return e.places[(start + days) % e.places.length]
 }
 
 /** The place a date's postcard comes from. */
 export function placeFor(date: string): ThemeId {
-  return POSTCARD_PLACES[(dayNumber(date) - 1) % POSTCARD_PLACES.length]
+  let era = 0
+  for (let i = 1; i < POSTCARD_ERAS.length; i++) if (date >= POSTCARD_ERAS[i].from) era = i
+  return placeInEra(date, era)
 }
 
 /** The seven dates (Monday to Sunday) of the week containing a date. */

@@ -24,7 +24,7 @@ const profiles = [
   { name: 'desktop', options: { viewport: { width: 1280, height: 800 } }, touch: false },
   { name: 'iphone-13', options: { ...devices['iPhone 13'] }, touch: true },
   { name: 'iphone-se', options: { ...devices['iPhone SE'] }, touch: true },
-  { name: 'iphone-13-landscape', options: { ...devices['iPhone 13 landscape'] }, touch: true, subset: ['straightaway', 'the-elbow', 'dead-center', 'the-boardwalk', 'pinball'] },
+  { name: 'iphone-13-landscape', options: { ...devices['iPhone 13 landscape'] }, touch: true, subset: ['straightaway', 'the-elbow', 'dead-center', 'the-boardwalk', 'pinball', 'black-ice'] },
 ]
 
 let failures = 0
