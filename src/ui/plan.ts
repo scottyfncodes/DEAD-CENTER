@@ -75,7 +75,7 @@ export function planSVG(level: LevelDef): string {
     parts.push(`<circle cx="${X(k.x)}" cy="${Y(k.y)}" r="${k.r - 0.17}" fill="none" stroke="#c8402f" stroke-width="0.34"/>`)
     parts.push(`<circle cx="${X(k.x)}" cy="${Y(k.y)}" r="${k.r - 0.36}" fill="#c7a466"/>`)
   }
-  const enamel = ['#2a8c92', '#a0466f', '#4a72b8']
+  const enamel = c.tunnels ?? ['#2a8c92', '#a0466f', '#4a72b8']
   for (const [i, t] of (level.tunnels ?? []).entries()) {
     const c = enamel[i % enamel.length]
     // The run underneath, dotted, from the mouth to the hood.

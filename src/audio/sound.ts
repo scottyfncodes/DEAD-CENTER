@@ -10,11 +10,11 @@ import type { Material } from '../physics/constants'
 type Partial = [freq: number, decay: number, amp: number, glide?: number]
 
 /** A contact voice: the shop's materials, and the things the Day Trips are made of. */
-export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome' | 'bumper' | 'cabinet' | 'guide' | 'fence' | 'stone' | 'lamppost' | 'railing' | 'toybox' | 'brick' | 'peg' | 'barrier' | 'paddle' | 'bridge' | 'jewel'
+export type VoiceId = Material | 'plank' | 'piling' | 'rope' | 'adobe' | 'sandstone' | 'cactus' | 'vinyl' | 'formica' | 'cushion' | 'chrome' | 'bumper' | 'cabinet' | 'guide' | 'fence' | 'stone' | 'lamppost' | 'railing' | 'toybox' | 'brick' | 'peg' | 'barrier' | 'paddle' | 'bridge' | 'jewel' | 'sleeper' | 'lagging' | 'prop'
 /** Where a ball goes when it leaves the board. */
-export type FallId = 'linen' | 'splash' | 'sand' | 'coin' | 'snow' | 'carpet'
+export type FallId = 'linen' | 'splash' | 'sand' | 'coin' | 'snow' | 'carpet' | 'shaft'
 /** The little completion note. */
-export type BellId = 'counter' | 'buoy' | 'chime' | 'service' | 'replay' | 'church' | 'xylophone' | 'clock'
+export type BellId = 'counter' | 'buoy' | 'chime' | 'service' | 'replay' | 'church' | 'xylophone' | 'clock' | 'pitbell'
 /** What a contraption part sounds like when it goes off. */
 export type MachineSound = 'button' | 'bell' | 'gate' | 'bat' | 'domino' | 'chute' | 'tick' | 'clack' | 'bob' | 'catch' | 'beat'
 
@@ -267,6 +267,33 @@ const VOICES: Record<VoiceId, Voice> = {
     ],
     click: { type: 'highpass', f: 5200, dur: 0.006, amp: 0.4 },
   },
+  // Underground: a heavy railway sleeper (a deep, dead thud), hollow timber lagging, a round pit prop.
+  sleeper: {
+    partials: [
+      [96, 0.09, 1],
+      [212, 0.05, 0.4],
+      [480, 0.025, 0.12],
+    ],
+    click: { type: 'lowpass', f: 700, dur: 0.025, amp: 0.65 },
+    glide: 0.12,
+  },
+  lagging: {
+    partials: [
+      [176, 0.07, 1],
+      [398, 0.045, 0.45],
+      [830, 0.02, 0.15],
+    ],
+    click: { type: 'lowpass', f: 1100, dur: 0.02, amp: 0.55 },
+    glide: 0.1,
+  },
+  prop: {
+    partials: [
+      [240, 0.06, 1],
+      [560, 0.035, 0.32],
+    ],
+    click: { type: 'lowpass', f: 1300, dur: 0.016, amp: 0.5 },
+    glide: 0.08,
+  },
 }
 
 export class Sound {
@@ -511,6 +538,15 @@ export class Sound {
         this.partial(ctx, at, 293.7 * 2.4, 0.7, 0.016, m)
         this.partial(ctx, at, 293.7 * 3.0, 0.4, 0.008, m)
         break
+      case 'pitbell':
+        // The shaft signal bell, rung twice: an iron clang heard from up the shaft.
+        for (const dt of [0, 0.42]) {
+          this.partial(ctx, at + dt, 784, 0.6, 0.045, m)
+          this.partial(ctx, at + dt, 784 * 2.4, 0.3, 0.014, m)
+          this.partial(ctx, at + dt, 784 * 3.9, 0.15, 0.006, m)
+          this.burst(ctx, at + dt, 'bandpass', 2400, 0.01, 0.08, 2)
+        }
+        break
       case 'clock':
         // One strike of a clock's gong: warm, low, a long ring.
         this.partial(ctx, at, 196, 1.2, 0.055, m)
@@ -567,6 +603,14 @@ export class Sound {
       this.partial(ctx, at, 75, 0.07, 0.12, m, 0.3)
       this.burst(ctx, at, 'lowpass', 520, 0.18, 0.2)
       this.burst(ctx, at + 0.04, 'bandpass', 2400, 0.05, 0.05, 1.5)
+      return
+    }
+    if (kind === 'shaft') {
+      // Down the old workings: a knock, a long way down, and an echo.
+      this.partial(ctx, at, 140, 0.06, 0.14, m, 0.3)
+      this.burst(ctx, at, 'lowpass', 500, 0.08, 0.14)
+      this.partial(ctx, at + 0.55, 110, 0.1, 0.06, m, 0.3)
+      this.burst(ctx, at + 0.55, 'lowpass', 380, 0.2, 0.07)
       return
     }
     if (kind === 'carpet') {

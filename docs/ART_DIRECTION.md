@@ -239,6 +239,20 @@ The Hairpin's window is one solid region (about 69.3–72.2° by 0.78–0.93 pow
 
 **Progress.** Ids, numbers and names are unchanged, so solved status, best attempts, aced and dead-center marks carry over (marks earned on the old Hairpin and Full Circle are kept). An old shared link for 44 or 45 replays its shot on the new board. Every other board is bit-identical to before (every other board's solution and four other shots replayed on the old and new code).
 
+## 11d. Underground becomes a place (XVI, Nos. 46–48)
+
+A visual conversion only, like the Village and the Arcade: geometry, physics, difficulty, stored solutions, numbers and saves are unchanged (a test pins every field that plays). The collection keeps its name: the place is called **Underground**.
+
+**The place.** A slice of a small mine, worked by lamplight. The floor is the gallery's packed earth (warm, mid-toned, flecked with grit and small stones, so the steel ball reads clearly); the board's edge is heavy railway sleepers with iron plates at the joints; walls are timber lagging shored between props, under a cap beam; posts are pit props (bark sides, sawn end grain on top, an iron band); the pocket is a shaft with an iron curb. The cut face is rock strata with a coal seam. The page is the dark of the workings with a warm lamp glow.
+
+**Tunnels made literal.** A mouth is a **shaft**: a dark hole with an iron curb painted in its pair's colour and a ring of flat collar stones (low, so they read as paving, never as a wall). An exit is an **adit**: a timbered tunnel mouth in a low mound of rock, open the way the ball comes out, with a **signal lamp** on its cap in the same colour as its shaft (amber, green, red, in order). On Two Doors the pairing reads at a glance.
+
+**Mechanical personality, no clutter.** A winding headframe stands outside the far corner; its sheave turns two full turns while a shot plays and comes to rest (so a reset never jumps it). An ore tub on a scrap of track and a miner's lamp sit on the other corners, off the board. Nothing in play moves before the shot, and nothing new stands on the playing surface.
+
+**Sound and words.** A dead sleeper thud, hollow lagging, a round pit-prop knock; a ball off the edge goes *down the old workings* with an echo; a sink rings the shaft signal bell twice. *Mind your head. Straight down the shaft.* Taglines: *Authorised persons only. Two ways down. Mind your head.*
+
+**Not changed:** the Workbench postcard rotation (Underground has a postcard line ready, but joining the rotation is left for a later pass), every other collection, and the Grand Tour's tunnels (still the shop's enamel mouths and brass hoods).
+
 ## 12. Converting a collection: the playbook
 
 1. **Read the mechanic first.** Choose a place whose everyday objects already behave like it (kickers → pop bumpers). If nothing fits, the place is wrong.
@@ -266,6 +280,6 @@ The Hairpin's window is one solid region (about 69.3–72.2° by 0.78–0.93 pow
 
 ## 15. Next, after the Phase 3 review
 
-1. **Convert the remaining collections, by mechanic** (each takes its place's name in the Collection when it converts): Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); On the Tilt → a **ski slope**; Bent Brass → done, as the **Clocktower** (11c); Underground → next, with its own mechanical vocabulary. The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
+1. **Convert the remaining collections, by mechanic** (each takes its place's name in the Collection when it converts): Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); On the Tilt → a **ski slope**; Bent Brass → done, as the **Clocktower** (11c); Underground → done, as a place (11d). The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
 2. **More postcard places** as collections convert, so the week stays varied.
 3. **Ambient beds per place** (surf, wind, diner murmur, arcade hum), very low and off by default.

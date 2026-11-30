@@ -95,6 +95,29 @@ describe('the Collection', () => {
     expect(r.events.some((e) => e.kind === 'knock' && e.part === 'pendulum')).toBe(true)
   })
 
+  it('Underground keeps its numbers, boards and shots exactly as they were: only the place is new', () => {
+    const under = LEVELS.filter((l) => l.collection === 'tunnels')
+    expect(under.map((l) => [l.number, l.id, l.theme])).toEqual([
+      [46, 'the-shortcut', 'underground'],
+      [47, 'two-doors', 'underground'],
+      [48, 'the-underpass', 'underground'],
+    ])
+    expect(COLLECTIONS.find((c) => c.id === 'tunnels')).toEqual({ id: 'tunnels', numeral: 'XVI', title: 'Underground' })
+    // Everything that plays, as shipped before. Any change here changes a puzzle.
+    const plays = under.map((l) => {
+      const { theme, tagline, ...rest } = l
+      void theme
+      void tagline
+      return rest
+    })
+    expect(plays).toEqual([
+      { id: 'the-shortcut', number: 46, name: 'The Shortcut', collection: 'tunnels', size: { w: 11, h: 20 }, ball: { x: 2.8, y: 2.6 }, pocket: { x: 8.05, y: 15.9 }, blocks: [{ x: 7.6, y: 12.2, w: 5.6, h: 0.8 }, { x: 5.2, y: 15.4, w: 0.8, h: 7.2 }], tunnels: [{ x1: 2.8, y1: 9.5, x2: 9.4, y2: 13.6, dir: 120 }], difficulty: 2, solution: { angle: 90, power: 0.718 } },
+      { id: 'two-doors', number: 47, name: 'Two Doors', collection: 'tunnels', size: { w: 12, h: 21 }, ball: { x: 6, y: 2.6 }, pocket: { x: 3.2, y: 16.9 }, blocks: [{ x: 6, y: 10.4, w: 12, h: 0.9 }, { x: 6, y: 15.8, w: 0.8, h: 9.9 }], posts: [{ x: 8.9, y: 5.75, r: 0.73 }, { x: 10.6, y: 9.2, r: 0.5 }], openings: [{ side: 'far', from: 0, to: 5.6 }], tunnels: [{ x1: 2.6, y1: 7.4, x2: 9.4, y2: 12.4, dir: 90 }, { x1: 9.8, y1: 7.4, x2: 4.6, y2: 12.4, dir: 149 }], difficulty: 3, solution: { angle: 304.31, power: 0.797 } },
+      { id: 'the-underpass', number: 48, name: 'The Underpass', collection: 'tunnels', size: { w: 12, h: 21 }, ball: { x: 6, y: 2.6 }, pocket: { x: 9.75, y: 14.2 }, blocks: [{ x: 6, y: 9.6, w: 12, h: 0.9 }], posts: [{ x: 4.4, y: 5.6, r: 0.7 }], tunnels: [{ x1: 4, y1: 7.15, x2: 2.4, y2: 12.6, dir: 65.6 }], difficulty: 4, solution: { angle: 155.54, power: 0.938 } },
+    ])
+    for (const l of under) expect(runShot(l, l.solution).outcome, l.id).toBe('sunk')
+  })
+
   it('every contraption needs its machine: a board whose pocket is shut until the machine opens it cannot be sunk without it', () => {
     // Knock-On and Cause & Effect: the sinking shot fires the barrier; with the barrier never fired, the same shot fails.
     for (const id of ['knock-on', 'cause-and-effect']) {
@@ -117,8 +140,8 @@ describe('the Collection', () => {
       expect(themeFor(l)).toBe(THEMES[l.theme!])
       expect(l.tagline).toBeTruthy()
     }
-    // The Arcade, the Village, the Clocktower, the Day Trips and the Playroom are places; the rest are still in the shop.
-    for (const l of LEVELS.filter((x) => !['trips', 'rubber', 'glass', 'toys', 'curves'].includes(x.collection))) expect(themeFor(l)).toBeNull()
+    // The Arcade, the Village, the Clocktower, Underground, the Day Trips and the Playroom are places; the rest are still in the shop.
+    for (const l of LEVELS.filter((x) => !['trips', 'rubber', 'glass', 'toys', 'curves', 'tunnels'].includes(x.collection))) expect(themeFor(l)).toBeNull()
   })
 
   it('a collection turned into one place is named after it, and keeps its id (saves and stamps use the ids)', () => {
@@ -191,7 +214,7 @@ describe('the Collection', () => {
   it('every place gives each part a sound and the plan a colour, and speaks in its own words', () => {
     for (const t of Object.values(THEMES)) {
       for (const part of ['rail', 'block', 'post', 'kicker', 'bar'] as const) expect(t.sound.voices[part]).toBeTruthy()
-      for (const v of Object.values(t.plan)) expect(v).toMatch(/^#[0-9a-f]{6}$/i)
+      for (const v of Object.values(t.plan).flat()) expect(v).toMatch(/^#[0-9a-f]{6}$/i)
       expect(t.lines.first?.length).toBeTruthy()
     }
   })

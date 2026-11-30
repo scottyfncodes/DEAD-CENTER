@@ -788,12 +788,15 @@ export const LEVELS: LevelDef[] = [
     solution: { angle: 66.1, power: 0.82 },
   },
 
-  // XVI. Underground: in at the enamel mouth, out of the matching brass hood.
+  // XVI. Underground: down the shaft, up out of the adit with the same lamp. A place since Phase XVI;
+  // geometry, physics and solutions unchanged.
   {
     id: 'the-shortcut',
     number: 46,
     name: 'The Shortcut',
     collection: 'tunnels',
+    theme: 'underground',
+    tagline: 'Authorised persons only.',
     size: { w: 11, h: 20 },
     ball: { x: 2.8, y: 2.6 },
     pocket: { x: 8.05, y: 15.9 },
@@ -810,6 +813,8 @@ export const LEVELS: LevelDef[] = [
     number: 47,
     name: 'Two Doors',
     collection: 'tunnels',
+    theme: 'underground',
+    tagline: 'Two ways down.',
     size: { w: 12, h: 21 },
     ball: { x: 6, y: 2.6 },
     pocket: { x: 3.2, y: 16.9 },
@@ -834,6 +839,8 @@ export const LEVELS: LevelDef[] = [
     number: 48,
     name: 'The Underpass',
     collection: 'tunnels',
+    theme: 'underground',
+    tagline: 'Mind your head.',
     size: { w: 12, h: 21 },
     ball: { x: 6, y: 2.6 },
     pocket: { x: 9.75, y: 14.2 },

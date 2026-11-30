@@ -68,6 +68,7 @@ export const POSTCARD_LINES: Record<ThemeId, string> = {
   village: 'Cold, but lovely. Wish you were here.',
   playroom: 'Made a mess. Wish you were here.',
   clocktower: 'Running like clockwork. Wish you were here.',
+  underground: 'Dark down here. Wish you were here.',
 }
 
 function placeInEra(date: string, era: number): ThemeId {
