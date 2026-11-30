@@ -43,6 +43,58 @@ describe('the Collection', () => {
     }
   })
 
+  it('the Clocktower (formerly Bent Brass) keeps its numbers and ids; the Horseshoe plays exactly as it always did', () => {
+    const clock = LEVELS.filter((l) => l.collection === 'curves')
+    expect(clock.map((l) => [l.number, l.id, l.name, l.theme])).toEqual([
+      [43, 'the-horseshoe', 'The Horseshoe', 'clocktower'],
+      [44, 'the-hairpin', 'The Hairpin', 'clocktower'],
+      [45, 'full-circle', 'Full Circle', 'clocktower'],
+    ])
+    expect(COLLECTIONS.find((c) => c.id === 'curves')).toEqual({ id: 'curves', numeral: 'XV', title: 'Clocktower' })
+    const { theme, tagline, ...horseshoe } = clock[0]
+    void theme
+    void tagline
+    expect(horseshoe).toEqual({
+      id: 'the-horseshoe',
+      number: 43,
+      name: 'The Horseshoe',
+      collection: 'curves',
+      size: { w: 11, h: 20 },
+      ball: { x: 5.5, y: 2.6 },
+      pocket: { x: 5.5, y: 11.9 },
+      arcs: [{ x: 5.5, y: 11.9, r: 2.25, from: 155, to: 27 }],
+      difficulty: 2,
+      solution: { angle: 113.35, power: 0.794 },
+    })
+  })
+
+  it('the Hairpin turns on its escapement: too soft stalls against a spoke and rolls back; firm enough ticks it over the top', () => {
+    const l = LEVELS.find((x) => x.id === 'the-hairpin')!
+    const ticks = (r: ReturnType<typeof runShot>) => r.events.filter((e) => e.kind === 'tick').length
+    const good = runShot(l, l.solution)
+    expect(good.outcome).toBe('sunk')
+    expect(ticks(good)).toBeGreaterThanOrEqual(2)
+    // Not enough to carry it over the top: it turns the wheel a notch, the wheel turns back, and the
+    // ball rolls all the way back down the right-hand lane to the player.
+    const soft = runShot(l, { ...l.solution, power: 0.7 })
+    expect(soft.outcome).not.toBe('sunk')
+    expect(soft.events.some((e) => e.kind === 'knock')).toBe(true)
+    expect(soft.end.x).toBeGreaterThan(6)
+    expect(soft.end.y).toBeLessThan(4)
+  })
+
+  it('Full Circle is a timing puzzle: the right line at the wrong moment meets the pendulum', () => {
+    const l = LEVELS.find((x) => x.id === 'full-circle')!
+    const good = runShot(l, l.solution)
+    expect(good.outcome).toBe('sunk')
+    expect(good.machine.pendulum).toBeGreaterThan(0)
+    // The same shot with the pendulum let go half a beat late runs into the bob.
+    const late = { ...l, machine: l.machine!.map((m) => (m.kind === 'pendulum' ? { ...m, period: m.period } : m.kind === 'catch' ? { ...m, then: [{ id: 'pendulum', delay: 0.4 }] } : m)) }
+    const r = runShot(late, l.solution)
+    expect(r.outcome).not.toBe('sunk')
+    expect(r.events.some((e) => e.kind === 'knock' && e.part === 'pendulum')).toBe(true)
+  })
+
   it('every contraption needs its machine: a board whose pocket is shut until the machine opens it cannot be sunk without it', () => {
     // Knock-On and Cause & Effect: the sinking shot fires the barrier; with the barrier never fired, the same shot fails.
     for (const id of ['knock-on', 'cause-and-effect']) {
@@ -65,8 +117,8 @@ describe('the Collection', () => {
       expect(themeFor(l)).toBe(THEMES[l.theme!])
       expect(l.tagline).toBeTruthy()
     }
-    // The Arcade, the Village, the Day Trips and the Playroom are places; the rest are still in the shop.
-    for (const l of LEVELS.filter((x) => !['trips', 'rubber', 'glass', 'toys'].includes(x.collection))) expect(themeFor(l)).toBeNull()
+    // The Arcade, the Village, the Clocktower, the Day Trips and the Playroom are places; the rest are still in the shop.
+    for (const l of LEVELS.filter((x) => !['trips', 'rubber', 'glass', 'toys', 'curves'].includes(x.collection))) expect(themeFor(l)).toBeNull()
   })
 
   it('a collection turned into one place is named after it, and keeps its id (saves and stamps use the ids)', () => {

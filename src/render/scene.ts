@@ -1056,8 +1056,8 @@ export class WorkshopRenderer {
   }
 
   /** Pose the contraption at time t of a shot, given when each part went off (nothing fired: as built). */
-  setMachine(t: number, fired: Record<string, number>) {
-    this.machine?.update(t, fired)
+  setMachine(t: number, fired: Record<string, number>, spins: Record<string, Float32Array> = {}) {
+    this.machine?.update(t, fired, spins)
   }
 
   /** Swap the ball's look. Size, weight and roll are unchanged. */

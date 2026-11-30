@@ -26,7 +26,8 @@ export const COLLECTIONS: CollectionDef[] = [
   { id: 'glass', numeral: 'XIII', title: 'Village' },
   // Formerly Live Rubber, the first shop collection converted into a place.
   { id: 'rubber', numeral: 'XIV', title: 'Arcade' },
-  { id: 'curves', numeral: 'XV', title: 'Bent Brass' },
+  // Formerly Bent Brass: the inside of a clock.
+  { id: 'curves', numeral: 'XV', title: 'Clocktower' },
   { id: 'tunnels', numeral: 'XVI', title: 'Underground' },
   { id: 'grand', numeral: 'XVII', title: 'The Grand Tour' },
   { id: 'trips', numeral: 'XVIII', title: 'Day Trips' },
@@ -726,12 +727,15 @@ export const LEVELS: LevelDef[] = [
     solution: { angle: 63.42, power: 0.638 },
   },
 
-  // XV. Bent Brass: curved rails, to go round, ride along, or find the way into.
+  // XV. Clocktower (formerly Bent Brass): curved brass rails, an escapement wheel and a pendulum.
   {
+    // Unchanged since Bent Brass: round the brass horseshoe and in at its open end.
     id: 'the-horseshoe',
     number: 43,
     name: 'The Horseshoe',
     collection: 'curves',
+    theme: 'clocktower',
+    tagline: 'Wound daily.',
     size: { w: 11, h: 20 },
     ball: { x: 5.5, y: 2.6 },
     pocket: { x: 5.5, y: 11.9 },
@@ -740,29 +744,48 @@ export const LEVELS: LevelDef[] = [
     solution: { angle: 113.35, power: 0.794 },
   },
   {
+    // Uphill, into the escapement wheel at the top of the bend. It has weight: a soft ball stalls
+    // against a spoke and rolls back down to you; a firm one turns it two notches over the ridge and
+    // runs down the far side to the pocket.
     id: 'the-hairpin',
     number: 44,
     name: 'The Hairpin',
     collection: 'curves',
+    theme: 'clocktower',
+    tagline: 'Mind the escapement.',
     size: { w: 12, h: 21 },
     ball: { x: 10.6, y: 2.6 },
     pocket: { x: 1.7, y: 5 },
     arcs: [{ x: 6, y: 14.4, r: 5.4, from: 0, to: 180 }],
     blocks: [{ x: 6, y: 7.2, w: 0.9, h: 14.4 }],
+    slopes: [
+      { x: 9, y: 13.8, w: 6, h: 11.6, dir: 270 },
+      { x: 3, y: 13.5, w: 6, h: 11, dir: 262 },
+    ],
+    machine: [{ kind: 'wheel', id: 'escapement', x: 6, y: 17, arms: 4, length: 2.3, at: 90 }],
     difficulty: 3,
-    solution: { angle: 63.51, power: 0.886 },
+    solution: { angle: 72, power: 0.89 },
   },
   {
+    // Off the right rail and the far rail, down into the ring's mouth. The catch under the ball lets the
+    // pendulum go as you shoot; its bob swings across the mouth on a steady beat. Arrive as it reaches
+    // the end of its swing.
     id: 'full-circle',
     number: 45,
     name: 'Full Circle',
     collection: 'curves',
+    theme: 'clocktower',
+    tagline: 'Keeps perfect time.',
     size: { w: 12, h: 21 },
     ball: { x: 6, y: 2.6 },
     pocket: { x: 5.6, y: 13.4 },
     arcs: [{ x: 5.6, y: 13.4, r: 2.8, from: 72, to: 26 }],
+    machine: [
+      { kind: 'catch', id: 'catch', x: 6, y: 2.6, r: 0.4, then: ['pendulum'] },
+      { kind: 'pendulum', id: 'pendulum', x: 7.9, y: 16.9, dir: 0, amp: 1.7, period: 1.6, r: 0.45 },
+    ],
     difficulty: 4,
-    solution: { angle: 65.97, power: 0.812 },
+    solution: { angle: 66.1, power: 0.82 },
   },
 
   // XVI. Underground: in at the enamel mouth, out of the matching brass hood.

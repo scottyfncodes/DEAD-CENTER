@@ -52,6 +52,8 @@ export const POSTCARD_ERAS: readonly Era[] = [
   { from: '2026-12-01', places: ['seaside', 'desert', 'diner', 'arcade', 'village'] },
   // The Playroom joins. Same as before through the first week of December; its first postcard follows.
   { from: '2026-12-08', places: ['seaside', 'desert', 'diner', 'arcade', 'village', 'playroom'] },
+  // The Clocktower joins. Same as before through mid-December; its first postcard follows.
+  { from: '2026-12-15', places: ['seaside', 'desert', 'diner', 'arcade', 'village', 'playroom', 'clocktower'] },
 ]
 
 /** Every place in the current rotation. */
@@ -65,6 +67,7 @@ export const POSTCARD_LINES: Record<ThemeId, string> = {
   arcade: 'Lost a quarter. Wish you were here.',
   village: 'Cold, but lovely. Wish you were here.',
   playroom: 'Made a mess. Wish you were here.',
+  clocktower: 'Running like clockwork. Wish you were here.',
 }
 
 function placeInEra(date: string, era: number): ThemeId {

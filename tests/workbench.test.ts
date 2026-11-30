@@ -81,9 +81,17 @@ describe('the Workbench', () => {
       expect(placeFor(d), d).toBe(phase3[i % 5])
     }
     expect(placeFor('2026-12-10')).toBe('playroom')
-    for (let start = 0; start < 60; start += 6) {
-      const week = Array.from({ length: 6 }, (_, i) => placeFor(day('2026-12-10', start + i)))
-      expect(new Set(week).size, week.join()).toBe(6)
+    // And the Clocktower: nothing through Wed 16 Dec moves; its first postcard is Thu 17 Dec.
+    const phase4 = ['playroom', 'seaside', 'desert', 'diner', 'arcade', 'village']
+    for (let i = 0; ; i++) {
+      const d = day('2026-12-10', i)
+      if (d > '2026-12-16') break
+      expect(placeFor(d), d).toBe(phase4[i % 6])
+    }
+    expect(placeFor('2026-12-17')).toBe('clocktower')
+    for (let start = 0; start < 70; start += 7) {
+      const week = Array.from({ length: 7 }, (_, i) => placeFor(day('2026-12-17', start + i)))
+      expect(new Set(week).size, week.join()).toBe(7)
     }
   })
 

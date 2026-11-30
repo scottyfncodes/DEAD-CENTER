@@ -10,7 +10,7 @@ import type { PlaceLines } from '../game/voice'
  * odd remark. Physics never reads a theme; a theme never changes a collider.
  */
 
-export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade' | 'village' | 'playroom'
+export type ThemeId = 'seaside' | 'desert' | 'diner' | 'arcade' | 'village' | 'playroom' | 'clocktower'
 
 /** The four kinds of thing a ball can hit. Each theme gives each one a look and a sound. */
 export type Part = HitPart
@@ -69,6 +69,9 @@ export interface PlanColours {
   /** Baize and glass panels, where a place shows them as something else (snow, ice). */
   felt?: string
   glass?: string
+  /** Slope panels, and the chevrons on them. */
+  slope?: string
+  chevron?: string
   /** Contraption parts, where a place has them. */
   chute?: string
   gate?: string
@@ -96,7 +99,7 @@ export interface BoardBuild {
 
 /** A board's contraption as drawn: set it to time t of a shot, given when each part went off. */
 export interface MachineView {
-  update(t: number, fired: Record<string, number>): void
+  update(t: number, fired: Record<string, number>, spins?: Record<string, Float32Array>): void
 }
 
 export interface Theme {
@@ -113,7 +116,8 @@ export interface Theme {
   planFor?(level: LevelDef): Partial<PlanColours>
   /** Model and dress the board into `g`. Colliders come from the level; this only draws. */
   build(level: LevelDef, g: THREE.Group): BoardBuild
-  sound: { voices: Record<Part, VoiceId>; fall: FallId; bell: BellId }
+  /** `ride`: a curved rail rings softly as the ball starts to ride it. */
+  sound: { voices: Record<Part, VoiceId>; fall: FallId; bell: BellId; ride?: boolean }
   /** The caption's words for this place, replacing the shop's in those pools (see game/voice.ts). */
   lines: PlaceLines
 }

@@ -3,7 +3,7 @@ import { track } from '../analytics/pulse'
 import { COLLECTIONS, LEVELS } from '../levels/collection'
 import type { LevelDef, Shot } from '../levels/types'
 import { worldFor } from '../levels/validate'
-import { BALL_R, DEAD_CENTER_OFFSET, POCKET_R, TUNNEL_R } from '../physics/constants'
+import { BALL_R, BAR_R, DEAD_CENTER_OFFSET, POCKET_R, TUNNEL_R } from '../physics/constants'
 import * as workbench from '../modes/workbench'
 import { isLaunchable, simulate, type ShotResult } from '../physics/sim'
 import { chutePoint } from '../physics/machine'
@@ -32,6 +32,9 @@ const BONK_TIME = 1.3
 /** The Collection first shipped with twelve pieces, then thirty; a save with no record of what it knew is dated by its progress. */
 const FIRST_RELEASE = 12
 const SECOND_RELEASE = 30
+
+/** Contraption parts that make their own sound when they go off. */
+const SOUNDED = new Set(['button', 'bell', 'gate', 'bat', 'domino'])
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -496,8 +499,18 @@ export class Game {
     this.phaseT += dt
     const t = this.phaseT
     if (this.machineT >= 0 && this.shot) {
+      const before = this.machineT
       this.machineT += dt
-      this.r.setMachine(this.machineT, this.shot.machine)
+      this.r.setMachine(this.machineT, this.shot.machine, this.shot.spins)
+      // A released pendulum beats at the end of each swing, so you can hear its time.
+      for (const m of this.level.machine ?? []) {
+        const f = this.shot.machine[m.id]
+        if (m.kind !== 'pendulum' || f === undefined) continue
+        const half = m.period / 2
+        const k0 = Math.floor((before - f) / half)
+        const k1 = Math.floor((this.machineT - f) / half)
+        if (k1 > k0 && k1 > 0) this.sound.machine('beat', 0, k1)
+      }
     }
     switch (this.phase) {
       case 'rolling': {
@@ -519,11 +532,20 @@ export class Game {
             this.sound.rim(Math.max(2, e.speed))
             this.sound.hit('brass', Math.max(2.5, e.speed * 0.6), e.transit / this.timeScale)
           } else if (e.kind === 'chute') this.sound.machine('chute', 0, 0, e.transit / this.timeScale)
-          else if (e.kind === 'machine' && e.part !== 'chute') this.sound.machine(e.part as MachineSound, 0, e.part === 'domino' ? this.dominoes++ : 0)
+          else if (e.kind === 'tick') this.sound.machine('tick', 0, e.speed)
+          else if (e.kind === 'knock') this.sound.machine(e.part === 'wheel' ? 'clack' : 'bob', 0, e.intensity)
+          else if (e.kind === 'machine' && e.part === 'catch') this.sound.machine('catch')
+          else if (e.kind === 'machine' && SOUNDED.has(e.part)) this.sound.machine(e.part as MachineSound, 0, e.part === 'domino' ? this.dominoes++ : 0)
         }
         const v = under || ride ? 0 : this.speedAt(shot, t)
         const d = Math.hypot(p.x - this.level.pocket.x, p.y - this.level.pocket.y)
         this.sound.rolling(v, d < POCKET_R)
+        // A place whose curved rails ring: a soft note as the ball starts to ride one.
+        if (this.theme?.sound.ride) {
+          const riding = !under && !ride && this.ridingArc(p.x, p.y)
+          if (riding && !this.riding && v > 1) this.sound.ride(v)
+          this.riding = riding
+        }
         if (t >= shot.endTime) this.finishShot()
         break
       }
@@ -660,6 +682,23 @@ export class Game {
       if (e.kind === 'tunnel' && t >= e.t && t < e.t + e.transit + shot.frameDt) return e
     }
     return null
+  }
+
+  /** Whether the ball was riding a curved rail last frame. */
+  private riding = false
+
+  /** The ball pressed against a curved rail (riding it rather than crossing it). */
+  private ridingArc(x: number, y: number): boolean {
+    for (const a of this.level.arcs ?? []) {
+      const d = Math.hypot(x - a.x, y - a.y)
+      if (Math.abs(Math.abs(d - a.r) - (BAR_R + BALL_R)) > 0.06) continue
+      let ang = (Math.atan2(y - a.y, x - a.x) * 180) / Math.PI - a.from
+      let span = a.to - a.from
+      while (span <= 0) span += 360
+      ang = ((ang % 360) + 360) % 360
+      if (ang <= span) return true
+    }
+    return false
   }
 
   /** Dominoes fallen so far this shot (each sounds a little different). */

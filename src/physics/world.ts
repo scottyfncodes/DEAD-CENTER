@@ -1,6 +1,6 @@
 import type { LevelDef, MachinePart, Opening } from '../levels/types'
 import { BAR_R, BALL_R, RAIL_T, SLOPE_ACCEL, type Material } from './constants'
-import { BAT_R, DOMINO_HT, DOMINO_HW, GATE_R } from './machine'
+import { BAT_R, DOMINO_HT, DOMINO_HW, GATE_R, WHEEL_ARM_R, WHEEL_HUB } from './machine'
 
 /** What every collider carries: a contraption part's id when it belongs to one, and whether it is out of play (a fallen domino). */
 interface Common {
@@ -101,6 +101,8 @@ export interface World {
   /** The contraption's parts, and the collider each solid one moves (bells, gates, bats, dominoes). */
   machine: MachinePart[]
   parts: Map<string, Collider>
+  /** Each escapement wheel's spokes (in order round the wheel) and hub. */
+  wheels: Map<string, { arms: CapsuleCollider[]; hub: CircleCollider }>
   zones: Zone[]
   colliders: Collider[]
   tunnels: TunnelLink[]
@@ -204,9 +206,24 @@ export function buildWorld(level: LevelDef): World {
   }
   // Contraption parts that the ball can touch. The solver moves the swinging ones and drops the dominoes.
   const parts = new Map<string, Collider>()
+  const wheels = new Map<string, { arms: CapsuleCollider[]; hub: CircleCollider }>()
   for (const p of level.machine ?? []) {
     let c: Collider | null = null
-    if (p.kind === 'bell') c = { kind: 'circle', id: id++, mat: 'brass', cx: p.x, cy: p.y, r: p.r, bound: p.r, part: p.id }
+    if (p.kind === 'wheel') {
+      const arms: CapsuleCollider[] = []
+      for (let k = 0; k < p.arms; k++) {
+        const a = (p.at + (k * 360) / p.arms) * DEG
+        const bx = p.x + Math.cos(a) * p.length
+        const by = p.y + Math.sin(a) * p.length
+        arms.push({ kind: 'capsule', id: id++, mat: 'brass', ax: p.x, ay: p.y, bx, by, r: WHEEL_ARM_R, cx: (p.x + bx) / 2, cy: (p.y + by) / 2, bound: p.length / 2 + WHEEL_ARM_R, part: p.id })
+      }
+      const hub: CircleCollider = { kind: 'circle', id: id++, mat: 'brass', cx: p.x, cy: p.y, r: WHEEL_HUB, bound: WHEEL_HUB, part: p.id }
+      colliders.push(...arms, hub)
+      wheels.set(p.id, { arms, hub })
+      continue
+    }
+    if (p.kind === 'pendulum') c = { kind: 'circle', id: id++, mat: 'brass', cx: p.x, cy: p.y, r: p.r, bound: p.r, part: p.id }
+    else if (p.kind === 'bell') c = { kind: 'circle', id: id++, mat: 'brass', cx: p.x, cy: p.y, r: p.r, bound: p.r, part: p.id }
     else if (p.kind === 'gate' || p.kind === 'bat') {
       const a = (p.kind === 'gate' ? p.dir : p.from) * DEG
       const bx = p.x + Math.cos(a) * p.length
@@ -223,7 +240,7 @@ export function buildWorld(level: LevelDef): World {
     }
   }
   const tunnels: TunnelLink[] = (level.tunnels ?? []).map((t) => ({ x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2, ux: Math.cos(t.dir * DEG), uy: Math.sin(t.dir * DEG) }))
-  return { w: level.size.w, h: level.size.h, machine: level.machine ?? [], parts, zones, colliders, tunnels, rails: buildRails(level), pocket: { ...level.pocket } }
+  return { w: level.size.w, h: level.size.h, machine: level.machine ?? [], parts, wheels, zones, colliders, tunnels, rails: buildRails(level), pocket: { ...level.pocket } }
 }
 
 export interface Contact {

@@ -205,7 +205,45 @@ export interface ChutePart extends PartBase {
   speed: number
 }
 
-export type MachinePart = ButtonPart | BellPart | SwingPart | GatePart | DominoPart | ChutePart
+/**
+ * An escapement wheel: `arms` spokes `length` long round a jewelled pivot at (x, y), the first at angle
+ * `at` (degrees). It is a real weighted body: the ball's impacts turn it, it carries on turning, bearing
+ * friction slows it, and a detent pulls it into the nearest notch (one notch per spoke). It goes off
+ * (fires its `then`) the first time it is turned a whole notch.
+ */
+export interface WheelPart extends PartBase {
+  kind: 'wheel'
+  x: number
+  y: number
+  arms: number
+  length: number
+  at: number
+}
+
+/**
+ * A clock pendulum hanging over the board: its bob (radius `r`) swings along `dir` (degrees) through
+ * (x, y), `amp` either side, once each way per `period` seconds. Until released it is held at the
+ * `dir` end of its swing; a catch releases it.
+ */
+export interface PendulumPart extends PartBase {
+  kind: 'pendulum'
+  x: number
+  y: number
+  dir: number
+  amp: number
+  period: number
+  r: number
+}
+
+/** A catch: a small lever the ball trips when its centre passes within `r`, releasing what it holds (`then`). */
+export interface CatchPart extends PartBase {
+  kind: 'catch'
+  x: number
+  y: number
+  r: number
+}
+
+export type MachinePart = ButtonPart | BellPart | SwingPart | GatePart | DominoPart | ChutePart | WheelPart | PendulumPart | CatchPart
 
 export interface Shot {
   /** Degrees. */

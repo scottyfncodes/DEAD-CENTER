@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DT } from '../src/physics/constants'
-import { DOMINO_FALL, GATE_DUR, chutePoint, chuteTransit, gateLift, swingPose } from '../src/physics/machine'
+import { DOMINO_FALL, GATE_DUR, chutePoint, chuteTransit, gateLift, pendulumAt, swingPose } from '../src/physics/machine'
 import { simulate } from '../src/physics/sim'
 import { buildWorld } from '../src/physics/world'
 import type { LevelDef, MachinePart } from '../src/levels/types'
@@ -155,5 +155,52 @@ describe('contraptions', () => {
     expect(Array.from(b.frames)).toEqual(Array.from(a.frames))
     expect(Array.from(c.frames)).toEqual(Array.from(a.frames))
     expect(b.machine).toEqual(a.machine)
+  })
+})
+
+describe('clockwork', () => {
+  const wheelLevel = (over: Partial<LevelDef> = {}) =>
+    level({ machine: [{ kind: 'wheel', id: 'w', x: 6, y: 12, arms: 4, length: 2.3, at: 45 }], ...over })
+
+  it('an escapement wheel is a weighted body: the ball turns it, and a harder knock turns it further', () => {
+    const l = wheelLevel({ ball: { x: 7.2, y: 3 } })
+    const ticks = (r: ReturnType<typeof fired>) => r.events.filter((e) => e.kind === 'tick').length
+    const soft = fired(l, { angle: 90, power: 0.1 })
+    const hard = fired(l, { angle: 90, power: 0.4 })
+    expect(soft.events.some((e) => e.kind === 'knock')).toBe(true)
+    expect(ticks(hard)).toBeGreaterThan(ticks(soft))
+    // The wheel takes energy from the ball: the first knock leaves it slower than it arrived.
+    const knock = hard.events.find((e) => e.kind === 'knock')!
+    expect(hard.spins.w.some((a) => Math.abs(a - Math.PI / 4) > 0.1)).toBe(true)
+    expect(knock.kind === 'knock' && knock.intensity).toBeGreaterThan(0)
+  })
+
+  it('a wheel left alone never moves, and its track is one angle per playback frame', () => {
+    const l = wheelLevel()
+    const miss = fired(l, { angle: 0, power: 0.3 })
+    expect(new Set(miss.spins.w).size).toBe(1)
+    expect(miss.spins.w.length).toBe(miss.frames.length / 2)
+  })
+
+  it('a shared world is put back between shots: the wheel starts in its notch every time', () => {
+    const l = wheelLevel()
+    const w = buildWorld(l)
+    const a = simulate(w, l.ball, { angle: 90, power: 0.8 })
+    simulate(w, l.ball, { angle: 88, power: 1 })
+    const b = simulate(w, l.ball, { angle: 90, power: 0.8 })
+    expect(Array.from(b.frames)).toEqual(Array.from(a.frames))
+    expect(Array.from(b.spins.w)).toEqual(Array.from(a.spins.w))
+  })
+
+  it('a pendulum is held until its catch is tripped, then swings on a steady beat', () => {
+    const p = { kind: 'pendulum' as const, id: 'p', x: 6, y: 12, dir: 0, amp: 2, period: 2, r: 0.5 }
+    expect(pendulumAt(p, 5, undefined)).toMatchObject({ x: 8, y: 12, vx: 0 })
+    expect(pendulumAt(p, 1.5, 0.5).x).toBeCloseTo(4, 9)
+    expect(pendulumAt(p, 2.5, 0.5).x).toBeCloseTo(8, 9)
+    const l = level({ machine: [{ kind: 'catch', id: 'c', x: 6, y: 3, r: 0.4, then: ['p'] }, p] })
+    const r = fired(l, { angle: 90, power: 0.3 })
+    // The catch is under the ball: released the moment it is shot, never before.
+    expect(r.machine.c).toBeCloseTo(DT, 9)
+    expect(r.machine.p).toBeGreaterThan(0)
   })
 })

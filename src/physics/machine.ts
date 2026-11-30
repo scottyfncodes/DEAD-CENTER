@@ -1,4 +1,4 @@
-import type { GatePart, MachinePart, SwingPart, Then } from '../levels/types'
+import type { GatePart, MachinePart, PendulumPart, SwingPart, Then } from '../levels/types'
 
 /**
  * The timing and geometry of contraption parts, shared by the solver and the renderer, so what you
@@ -30,7 +30,35 @@ export const CHUTE_CARRY = 0.35
 /** How high a chute's track starts, at the top of its tower. */
 export const CHUTE_TOP = 2.6
 
+/**
+ * The escapement wheel (one shared mechanism, every wheel alike): the section radius of its spokes, the
+ * radius of its hub, its moment of inertia (the ball's mass is 1), the detent torque that pulls it into
+ * a notch, and its bearing's friction (a constant drag and a share of its speed).
+ */
+export const WHEEL_ARM_R = 0.16
+export const WHEEL_HUB = 0.42
+export const WHEEL_INERTIA = 1.6
+export const WHEEL_DETENT = 1.6
+export const WHEEL_DRAG = 0.4
+export const WHEEL_DAMP = 0.2
+/** Below this angular speed (rad/s), a wheel sitting in a notch has stopped. */
+export const WHEEL_REST = 0.05
+
 const DEG = Math.PI / 180
+
+/** Where a pendulum's bob is at time t (released at firedAt; held at the end of its swing before), and how fast it is moving. */
+export function pendulumAt(p: PendulumPart, t: number, firedAt: number | undefined): { x: number; y: number; vx: number; vy: number } {
+  const ux = Math.cos(p.dir * DEG)
+  const uy = Math.sin(p.dir * DEG)
+  let s = p.amp
+  let v = 0
+  if (firedAt !== undefined && t > firedAt) {
+    const w = (Math.PI * 2) / p.period
+    s = p.amp * Math.cos(w * (t - firedAt))
+    v = -p.amp * w * Math.sin(w * (t - firedAt))
+  }
+  return { x: p.x + ux * s, y: p.y + uy * s, vx: ux * v, vy: uy * v }
+}
 
 /** Smoothstep easing, and its derivative: parts start and stop gently, like real ones. */
 const ease = (u: number) => u * u * (3 - 2 * u)

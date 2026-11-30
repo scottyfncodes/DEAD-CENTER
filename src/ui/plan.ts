@@ -1,6 +1,6 @@
 import { BAR_R, BALL_R, POCKET_R, RAIL_T, TUNNEL_R } from '../physics/constants'
 import { buildRails } from '../physics/world'
-import { BAT_R, DOMINO_HT, DOMINO_HW, GATE_R } from '../physics/machine'
+import { BAT_R, DOMINO_HT, DOMINO_HW, GATE_R, WHEEL_ARM_R, WHEEL_HUB } from '../physics/machine'
 import type { LevelDef } from '../levels/types'
 import { themeFor } from '../themes'
 import type { PlanColours } from '../themes/types'
@@ -29,7 +29,7 @@ export function planSVG(level: LevelDef): string {
     parts.push(`<rect x="${X(f.x - f.w / 2)}" y="${Y(f.y + f.h / 2)}" width="${f.w}" height="${f.h}" rx="0.12" fill="${c.felt ?? '#3d5a48'}"/>`)
   }
   for (const s of level.slopes ?? []) {
-    parts.push(`<rect x="${X(s.x - s.w / 2)}" y="${Y(s.y + s.h / 2)}" width="${s.w}" height="${s.h}" rx="0.12" fill="#b48a5a"/>`)
+    parts.push(`<rect x="${X(s.x - s.w / 2)}" y="${Y(s.y + s.h / 2)}" width="${s.w}" height="${s.h}" rx="0.12" fill="${c.slope ?? '#b48a5a'}"/>`)
     const a = (s.dir * Math.PI) / 180
     const ux = Math.cos(a)
     const uy = Math.sin(a)
@@ -45,7 +45,7 @@ export function planSVG(level: LevelDef): string {
         const tip = [cx + ux * k * 0.5, cy + uy * k * 0.5]
         const l = [cx - ux * k * 0.5 - uy * k * 0.6, cy - uy * k * 0.5 + ux * k * 0.6]
         const r = [cx - ux * k * 0.5 + uy * k * 0.6, cy - uy * k * 0.5 - ux * k * 0.6]
-        parts.push(`<polyline points="${X(l[0])},${Y(l[1])} ${X(tip[0])},${Y(tip[1])} ${X(r[0])},${Y(r[1])}" fill="none" stroke="#7a5532" stroke-width="0.12" stroke-linecap="round" stroke-linejoin="round"/>`)
+        parts.push(`<polyline points="${X(l[0])},${Y(l[1])} ${X(tip[0])},${Y(tip[1])} ${X(r[0])},${Y(r[1])}" fill="none" stroke="${c.chevron ?? '#7a5532'}" stroke-width="0.12" stroke-linecap="round" stroke-linejoin="round"/>`)
       }
     }
   }
@@ -110,6 +110,20 @@ export function planSVG(level: LevelDef): string {
     } else if (m.kind === 'button') {
       parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${m.r}" fill="${c.button ?? '#d8402f'}" stroke="${ink}" stroke-width="0.08"/>`)
       parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${m.r * 0.55}" fill="rgba(255,255,255,0.35)"/>`)
+    } else if (m.kind === 'wheel') {
+      // The escapement wheel at rest in its first notch: spokes round a jewelled hub.
+      for (let k = 0; k < m.arms; k++) {
+        const a = ((m.at + (k * 360) / m.arms) * Math.PI) / 180
+        parts.push(`<line x1="${X(m.x)}" y1="${Y(m.y)}" x2="${X(m.x + Math.cos(a) * m.length)}" y2="${Y(m.y + Math.sin(a) * m.length)}" stroke="${c.bar}" stroke-width="${WHEEL_ARM_R * 2}" stroke-linecap="round"/>`)
+      }
+      parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${WHEEL_HUB}" fill="${c.bar}" stroke="${ink}" stroke-width="0.06"/>`)
+      parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="0.16" fill="${c.ring}"/>`)
+    } else if (m.kind === 'pendulum') {
+      // The bob's swing, dotted, and the bob held at the end of it.
+      const ux = Math.cos((m.dir * Math.PI) / 180)
+      const uy = Math.sin((m.dir * Math.PI) / 180)
+      parts.push(`<line x1="${X(m.x - ux * m.amp)}" y1="${Y(m.y - uy * m.amp)}" x2="${X(m.x + ux * m.amp)}" y2="${Y(m.y + uy * m.amp)}" stroke="${c.ring}" stroke-width="0.14" stroke-dasharray="0.05 0.3" stroke-linecap="round"/>`)
+      parts.push(`<circle cx="${X(m.x + ux * m.amp)}" cy="${Y(m.y + uy * m.amp)}" r="${m.r}" fill="${c.bar}" stroke="${c.ring}" stroke-width="0.1"/>`)
     } else if (m.kind === 'bell') {
       parts.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${m.r}" fill="${c.bell ?? '#e0b54a'}" stroke="${ink}" stroke-width="0.08"/>`)
     }
