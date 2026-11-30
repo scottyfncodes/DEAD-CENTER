@@ -938,7 +938,7 @@ export class WorkshopRenderer {
 
   /**
    * Switch between the model shop (lamp, moonlight, desk, plinth) and a place's daylight. Everything a
-   * place changes is put back for a shop board, so the 51 shop pieces look exactly as they did.
+   * place changes is put back for a shop board, so every shop piece looks exactly as it did.
    */
   /** The daylight reflection map (made once; remade after a lost context). */
   private daylight(): THREE.Texture {
