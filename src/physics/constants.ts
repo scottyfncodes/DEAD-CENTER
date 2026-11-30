@@ -6,7 +6,7 @@
  * lives here, so tuning never touches the solver.
  */
 
-export type Material = 'wood' | 'ceramic' | 'brass'
+export type Material = 'wood' | 'ceramic' | 'brass' | 'rubber'
 
 /** Fixed simulation step: 240 Hz, independent of the display. */
 export const DT = 1 / 240
@@ -32,6 +32,8 @@ export const STOP_SPEED = 0.05
 /** Felt panels: extra constant deceleration and speed-proportional drag while the ball is on baize. */
 export const FELT_DECEL = 6.5
 export const FELT_DAMP = 0.55
+/** Glass panels: the rolling resistance that remains while the ball is over polished glass (a fraction). */
+export const GLASS_GRIP = 0.22
 /** Slope panels: downhill acceleration while the ball's centre is over one. */
 export const SLOPE_ACCEL = 6.5
 
@@ -48,13 +50,26 @@ export interface MaterialResponse {
   restitution: number
   /** Fraction of tangential speed kept through a contact. */
   grip: number
+  /** Live rubber: the ball leaves along the normal at least this fast, however gently it arrived. */
+  kick?: number
 }
 
 export const MATERIALS: Record<Material, MaterialResponse> = {
   wood: { restitution: 0.7, grip: 0.95 },
   ceramic: { restitution: 0.76, grip: 0.96 },
   brass: { restitution: 0.86, grip: 0.98 },
+  rubber: { restitution: 0.9, grip: 0.92, kick: 7.5 },
 }
+
+/** Curved rails: contacts gentler than this (normal speed) are a ball riding the curve, and keep all its tangential speed. */
+export const ARC_GLIDE = 2.5
+
+/** Tunnels: the mouth's radius, how close the ball's centre must come to drop in, its pull, the time underground and the speed kept. */
+export const TUNNEL_R = 0.82
+export const TUNNEL_CAPTURE = 0.4
+export const TUNNEL_PULL = 16
+export const TUNNEL_TRANSIT = 0.4
+export const TUNNEL_KEEP = 0.9
 
 /**
  * "Dead Center" mastery: a sunk ball whose last line over the rim passed within this distance of the

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BALL_R, CAPTURE_SPEED, DT, MAX_SPEED, POCKET_R } from '../src/physics/constants'
+import { BALL_R, CAPTURE_SPEED, DT, MATERIALS, MAX_SPEED, POCKET_R } from '../src/physics/constants'
 import { launchVelocity, simulate } from '../src/physics/sim'
 import { buildWorld, contact } from '../src/physics/world'
 import type { LevelDef } from '../src/levels/types'
@@ -154,5 +154,68 @@ describe('simulation', () => {
     const c = contact(block, 6.3, 11.3)!
     expect(c.nx).toBeCloseTo(Math.SQRT1_2, 5)
     expect(c.ny).toBeCloseTo(Math.SQRT1_2, 5)
+  })
+})
+
+describe('the new pieces of the shop', () => {
+  // A board with no pocket in reach, so shots simply run out.
+  const open = (over: Partial<LevelDef>) => level({ size: { w: 12, h: 40 }, ball: { x: 6, y: 3 }, pocket: { x: 10.5, y: 38.5 }, ...over })
+
+  it('glass: the ball runs much further over polished glass than over bare wood', () => {
+    const shot = { angle: 90, power: 0.12 }
+    const wood = simulate(buildWorld(open({})), { x: 6, y: 3 }, shot)
+    const glass = simulate(buildWorld(open({ glass: [{ x: 6, y: 20, w: 12, h: 40 }] })), { x: 6, y: 3 }, shot)
+    expect(wood.outcome).toBe('rest')
+    expect(glass.end.y - 3).toBeGreaterThan((wood.end.y - 3) * 2.5)
+  })
+
+  it('kickers: a gentle roll into live rubber comes back at kick speed; brass gives back less than it got', () => {
+    const shot = { angle: 90, power: 0.05 }
+    /** Speed in the moment just after the first contact, from the recorded path. */
+    const speedBack = (over: Partial<LevelDef>) => {
+      const r = simulate(buildWorld(open(over)), { x: 6, y: 3 }, shot)
+      const hit = r.events.find((e) => e.kind === 'hit')
+      expect(hit).toBeTruthy()
+      const i = Math.ceil((hit!.t + 0.02) / r.frameDt)
+      const f = r.frames
+      return { mat: hit!.kind === 'hit' ? hit!.mat : null, speed: Math.hypot(f[i * 2 + 2] - f[i * 2], f[i * 2 + 3] - f[i * 2 + 1]) / r.frameDt }
+    }
+    const rubber = speedBack({ kickers: [{ x: 6, y: 5.4, r: 0.75 }] })
+    const brass = speedBack({ posts: [{ x: 6, y: 5.4, r: 0.75 }] })
+    expect(rubber.mat).toBe('rubber')
+    expect(rubber.speed).toBeGreaterThan(MATERIALS.rubber.kick! - 0.5)
+    expect(brass.speed).toBeLessThan(rubber.speed / 2)
+  })
+
+  it('curved rails: a ball riding round the inside of an arc keeps its pace and comes back the other way', () => {
+    // Up the right side into a half-circle over the top: it should come down the left side.
+    const l = open({ size: { w: 12, h: 22 }, ball: { x: 10.15, y: 3 }, pocket: { x: 1.6, y: 20.4 }, arcs: [{ x: 6, y: 14, r: 5, from: 0, to: 180 }] })
+    const r = simulate(buildWorld(l), l.ball, { angle: 90, power: 0.7 })
+    const f = r.frames
+    let top = 0
+    for (let i = 1; i < f.length; i += 2) top = Math.max(top, f[i])
+    expect(top).toBeLessThan(19.5)
+    // It comes round: the far end of its run is on the left half, below the arc's centre.
+    expect(r.end.x).toBeLessThan(6)
+    expect(r.end.y).toBeLessThan(14)
+  })
+
+  it('tunnels: in at the mouth, out of the hood at the far end, heading the way the hood faces', () => {
+    const l = open({ tunnels: [{ x1: 6, y1: 8, x2: 2, y2: 30, dir: 0 }] })
+    const r = simulate(buildWorld(l), l.ball, { angle: 90, power: 0.3 })
+    const e = r.events.find((x) => x.kind === 'tunnel')
+    expect(e).toBeTruthy()
+    // Came up at the hood and rolled off to the right (+x), on the same line.
+    expect(r.end.x).toBeGreaterThan(2.5)
+    expect(Math.abs(r.end.y - 30)).toBeLessThan(0.05)
+    // While underground it waited at the mouth.
+    const at = Math.round((e!.t + 0.2) / r.frameDt)
+    expect(Math.hypot(r.frames[at * 2] - 6, r.frames[at * 2 + 1] - 8)).toBeLessThan(1e-6)
+  })
+
+  it('a ball rolling well wide of a tunnel mouth never drops in', () => {
+    const l = open({ tunnels: [{ x1: 9, y1: 12, x2: 2, y2: 30, dir: 0 }] })
+    const r = simulate(buildWorld(l), l.ball, { angle: 90, power: 0.4 })
+    expect(r.events.some((x) => x.kind === 'tunnel')).toBe(false)
   })
 })

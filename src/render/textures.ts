@@ -200,6 +200,57 @@ export function slopeTexture(w: number, h: number, dirDeg: number): THREE.Canvas
   return t
 }
 
+/**
+ * A polished glass panel laid over dark backing: a deep, cool tint, two soft diagonal sheens and a bright
+ * bevelled edge, so it reads as glass at a glance (and never as felt or wood). Drawn per panel (px per unit).
+ */
+export function glassTexture(w: number, h: number): THREE.CanvasTexture {
+  const ppu = 40
+  const cw = Math.max(32, Math.round(w * ppu))
+  const ch = Math.max(32, Math.round(h * ppu))
+  const c = document.createElement('canvas')
+  c.width = cw
+  c.height = ch
+  const g = c.getContext('2d')!
+  const base = g.createLinearGradient(0, 0, cw, ch)
+  base.addColorStop(0, '#5f8f9c')
+  base.addColorStop(0.55, '#3f6e7c')
+  base.addColorStop(1, '#2f5764')
+  g.fillStyle = base
+  g.fillRect(0, 0, cw, ch)
+  // Soft diagonal sheens, as if the lamp were caught in the polish.
+  const span = Math.hypot(cw, ch)
+  for (const [at, width, alpha] of [
+    [0.3, 0.16, 0.22],
+    [0.42, 0.05, 0.16],
+    [0.72, 0.1, 0.1],
+  ] as const) {
+    const x = at * span
+    const grad = g.createLinearGradient(x - width * span, 0, x + width * span, 0)
+    grad.addColorStop(0, 'rgba(230,248,250,0)')
+    grad.addColorStop(0.5, `rgba(230,248,250,${alpha})`)
+    grad.addColorStop(1, 'rgba(230,248,250,0)')
+    g.save()
+    g.translate(0, ch)
+    g.rotate(-Math.PI / 4)
+    g.fillStyle = grad
+    g.fillRect(-span, -span, span * 3, span * 3)
+    g.restore()
+  }
+  // The bevelled edge: a bright inner line and a dark outer one.
+  const e = Math.max(2, 0.07 * ppu)
+  g.strokeStyle = 'rgba(16,34,40,0.9)'
+  g.lineWidth = e * 2
+  g.strokeRect(0, 0, cw, ch)
+  g.strokeStyle = 'rgba(214,240,244,0.75)'
+  g.lineWidth = Math.max(1, e * 0.6)
+  g.strokeRect(e * 1.6, e * 1.6, cw - e * 3.2, ch - e * 3.2)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
 /** A soft, blurred rounded rectangle (alpha): the board's contact shadow on the table. */
 export function contactShadowTexture(aspect: number): THREE.CanvasTexture {
   const W = 256

@@ -2,7 +2,7 @@ import type { ShotResult } from '../physics/sim'
 import { POCKET_R } from '../physics/constants'
 
 /**
- * The night watchman's voice. Deadpan, fond, and specific: he says what actually happened
+ * The caption under the board. Deadpan, fond, and specific: it says what actually happened
  * (a lip-out, a hair short, the same miss twice), never cheers, and keeps quiet on most
  * ordinary misses. No line comes round twice in a row.
  */
@@ -22,24 +22,24 @@ export interface MissRead {
 }
 
 const LINES = {
-  first: ['Evening. Pull back, let go. I’ll watch.'],
-  hello: ['Evening.', 'Back again.', 'Lights on. Mind the cat.', 'Quiet night. Go on, then.', 'I’ve dusted the pockets.'],
+  first: ['Evening. Pull back, let go.'],
+  hello: ['Evening.', 'Back again.', 'Lights on. Mind the cat.', 'Quiet night. Go on, then.', 'The pockets have been dusted.'],
   late: ['Bit late for this, isn’t it?', 'Can’t sleep either?'],
-  early: ['Morning already? I’ll put the kettle on.'],
+  early: ['Morning already? Put the kettle on.'],
   lipout: ['In and out. Rude.', 'It looked. It thought about it. It left.', 'The pocket spat that one back.', 'Rattled. Not sunk.', 'We don’t talk about lip-outs.'],
   hair: ['A hair short.', 'Nearly. Very nearly.', 'Ooh. No.', 'That close.', 'One more breath of push.'],
-  bonk: ['Steady on.', 'That’s going in the logbook.', 'The cat felt that.', 'Gently. It’s a miniature.', 'Somebody has to fetch that.'],
-  fall: ['Over the edge.', 'And it’s gone.', 'I’ll get it.', 'Off the end of the world.', 'Mind the drop.'],
+  bonk: ['Steady on.', 'That one’s going in the logbook.', 'The cat felt that.', 'Gently. It’s a miniature.', 'Somebody has to fetch that.'],
+  fall: ['Over the edge.', 'And it’s gone.', 'Under the bench, that one.', 'Off the end of the world.', 'Mind the drop.'],
   same: ['Same again, I see.', 'Consistent. Wrong, but consistent.', 'That one’s been tried.'],
   wild: ['Scenic route.', 'It saw the whole shop, that one.', 'Lot of walls.'],
   shy: ['Bit shy.', 'It wanted to go further.', 'Don’t be polite with it.'],
-  patience: ['Take your time. I’m here all night.', 'Shop doesn’t open till nine.', 'The cat’s seen worse. Not much worse.', 'Kettle’s on.'],
-  deadCenter: ['Dead center. Show-off.', 'Right down the middle. I’ll allow it.', 'Didn’t touch the sides.'],
+  patience: ['Take your time. It’s a long night.', 'Shop doesn’t open till nine.', 'The cat’s seen worse. Not much worse.', 'No hurry. The ball isn’t going anywhere.'],
+  deadCenter: ['Dead center. Show-off.', 'Right down the middle.', 'Didn’t touch the sides.'],
   ace: ['First go. Don’t tell the others.', 'Didn’t even warm up.', 'Well, look at that.'],
   threaded: ['Threaded it. Show-off.', 'Through the eye of the needle.'],
   banked: ['Off the wall and in. Lovely.', 'Bank shot. Very professional.'],
   rattled: ['Went round the houses, that one.', 'It fought you. You won.'],
-  long: ['Worth the wait.', 'There. Now I can do my rounds.', 'Got there. We both did.'],
+  long: ['Worth the wait.', 'Got there in the end.', 'Persistence. Lovely.'],
   best: ['Neater than last time.', 'Better than yesterday’s you.'],
   sink: ['In.', 'That’ll do.', 'There it is.', 'Clean.', 'Very tidy.'],
 }
@@ -78,7 +78,7 @@ export function classifyMiss(shot: ShotResult, power: number, lastEnd: { x: numb
   return 'plain'
 }
 
-export class WatchmanVoice {
+export class ShotVoice {
   private recent: string[] = []
   private seed: number
   private sinceBonk = BONK_COOLDOWN
@@ -138,7 +138,7 @@ export class WatchmanVoice {
       case 'bonk':
         return { kind, text: this.pick('bonk'), react: 'bonk', bonk, at }
       case 'fall':
-        // He only comments on some of them.
+        // Only some of them get a word.
         return { kind, text: this.rnd() < 0.6 ? this.pick('fall') : null, react: 'fall', bonk, at }
       case 'same':
         return { kind, text: this.pick('same'), react: 'miss', bonk, at }
