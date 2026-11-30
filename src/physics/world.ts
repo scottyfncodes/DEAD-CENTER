@@ -1,8 +1,15 @@
-import type { LevelDef, Opening } from '../levels/types'
+import type { LevelDef, MachinePart, Opening } from '../levels/types'
 import { BAR_R, BALL_R, RAIL_T, SLOPE_ACCEL, type Material } from './constants'
+import { BAT_R, DOMINO_HT, DOMINO_HW, GATE_R } from './machine'
+
+/** What every collider carries: a contraption part's id when it belongs to one, and whether it is out of play (a fallen domino). */
+interface Common {
+  part?: string
+  off?: boolean
+}
 
 /** Oriented rectangle. */
-export interface BoxCollider {
+export interface BoxCollider extends Common {
   kind: 'box'
   id: number
   mat: Material
@@ -17,7 +24,7 @@ export interface BoxCollider {
 }
 
 /** Segment with a radius (a deflector bar). */
-export interface CapsuleCollider {
+export interface CapsuleCollider extends Common {
   kind: 'capsule'
   id: number
   mat: Material
@@ -31,7 +38,7 @@ export interface CapsuleCollider {
   bound: number
 }
 
-export interface CircleCollider {
+export interface CircleCollider extends Common {
   kind: 'circle'
   id: number
   mat: Material
@@ -42,7 +49,7 @@ export interface CircleCollider {
 }
 
 /** A curved rail: an arc of radius `r` round (cx, cy), from angle a0 sweeping `span` radians counter-clockwise, with section radius `t`. */
-export interface ArcCollider {
+export interface ArcCollider extends Common {
   kind: 'arc'
   id: number
   mat: Material
@@ -91,6 +98,9 @@ export interface Zone {
 export interface World {
   w: number
   h: number
+  /** The contraption's parts, and the collider each solid one moves (bells, gates, bats, dominoes). */
+  machine: MachinePart[]
+  parts: Map<string, Collider>
   zones: Zone[]
   colliders: Collider[]
   tunnels: TunnelLink[]
@@ -192,8 +202,28 @@ export function buildWorld(level: LevelDef): World {
     const a = sl.dir * DEG
     zones.push({ kind: 'slope', ...rect(sl), ax: Math.cos(a) * SLOPE_ACCEL, ay: Math.sin(a) * SLOPE_ACCEL })
   }
+  // Contraption parts that the ball can touch. The solver moves the swinging ones and drops the dominoes.
+  const parts = new Map<string, Collider>()
+  for (const p of level.machine ?? []) {
+    let c: Collider | null = null
+    if (p.kind === 'bell') c = { kind: 'circle', id: id++, mat: 'brass', cx: p.x, cy: p.y, r: p.r, bound: p.r, part: p.id }
+    else if (p.kind === 'gate' || p.kind === 'bat') {
+      const a = p.from * DEG
+      const bx = p.x + Math.cos(a) * p.length
+      const by = p.y + Math.sin(a) * p.length
+      const r = p.kind === 'bat' ? BAT_R : GATE_R
+      c = { kind: 'capsule', id: id++, mat: p.kind === 'bat' ? 'wood' : 'ceramic', ax: p.x, ay: p.y, bx, by, r, cx: (p.x + bx) / 2, cy: (p.y + by) / 2, bound: p.length / 2 + r, part: p.id }
+    } else if (p.kind === 'domino') {
+      const a = p.fall * DEG
+      c = { kind: 'box', id: id++, mat: 'wood', cx: p.x, cy: p.y, hx: DOMINO_HT, hy: DOMINO_HW, cos: Math.cos(a), sin: Math.sin(a), bound: Math.hypot(DOMINO_HT, DOMINO_HW), part: p.id }
+    }
+    if (c) {
+      colliders.push(c)
+      parts.set(p.id, c)
+    }
+  }
   const tunnels: TunnelLink[] = (level.tunnels ?? []).map((t) => ({ x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2, ux: Math.cos(t.dir * DEG), uy: Math.sin(t.dir * DEG) }))
-  return { w: level.size.w, h: level.size.h, zones, colliders, tunnels, rails: buildRails(level), pocket: { ...level.pocket } }
+  return { w: level.size.w, h: level.size.h, machine: level.machine ?? [], parts, zones, colliders, tunnels, rails: buildRails(level), pocket: { ...level.pocket } }
 }
 
 export interface Contact {
