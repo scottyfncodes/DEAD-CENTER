@@ -33,6 +33,8 @@ export interface DioramaStyle {
   slopeTint: THREE.ColorRepresentation
   /** The longest the name plate may be (room for things beside it on the cut face). */
   plateMax?: number
+  /** Slope panels drawn this place's own way (defaults to the chevrons washed in `slopeTint`). */
+  slope?: (panel: { x: number; y: number; w: number; h: number; dir: number }) => THREE.Material
   /** Glass panels (the ball barely slows): this place's slick surface, drawn per panel. Defaults to the shop's polished glass. */
   glass?: (panel: { x: number; y: number; w: number; h: number }) => THREE.Material
 }
@@ -62,7 +64,7 @@ export function diorama(level: LevelDef, g: THREE.Group, s: DioramaStyle): Rail[
     g.add(m)
   }
   for (const sl of level.slopes ?? []) {
-    const mat = new THREE.MeshStandardMaterial({ map: slopeTexture(sl.w, sl.h, sl.dir), color: s.slopeTint, roughness: 0.6, envMapIntensity: 0.4 })
+    const mat = s.slope?.(sl) ?? new THREE.MeshStandardMaterial({ map: slopeTexture(sl.w, sl.h, sl.dir), color: s.slopeTint, roughness: 0.6, envMapIntensity: 0.4 })
     const m = new THREE.Mesh(panelGeometry(sl, level.pocket, POCKET_R + 0.09, 0, holes), mat)
     m.position.y = 0.002
     m.receiveShadow = true

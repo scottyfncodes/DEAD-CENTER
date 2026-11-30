@@ -209,6 +209,36 @@ The Playroom joins the **Workbench postcards** from Tue 8 Dec as an era continua
 
 **Next, phased:** convert existing collections into contraption places one at a time, each reviewed (Bent Brass and Underground are the natural first candidates: curved rails and tunnels already behave like toy-track and chutes).
 
+## 11c. Bent Brass becomes the Clocktower (XV, Nos. 43–45)
+
+Phase two of contraptions converts an existing collection, and its mechanisms come from what the collection already is: brass rails, pivots, weights and time. **Not** Playroom parts retrofitted.
+
+**The place.** The inside of an antique clock, laid flat in the daylight through its dial. European clockmaking, not steampunk: nothing a clockmaker wouldn't have made. Cream enamel engine-turned like a watch dial (a quiet guilloché); dark walnut rails with a fine brass inlay; walls are polished brass bridges with perlage, held down with blued screws; posts are jewelled pivots (a brass bushing with a ruby); curved rails are bright brass; the pocket is the dial's centre inside a chapter ring with Roman numerals; ramps are inclined enamel plates engraved with downhill chevrons. Oxblood for accents. Dressing: a carriage clock, a loupe, a spare wheel. The cat sleeps on the corner, as everywhere. Sound: a ball starting to ride a brass rail rings softly; escapement ticks brighter the faster the wheel turns; a brass clack on a spoke; a dull, heavy tock off the bob; the pendulum's tick and tock at each end of its swing; a dry click as the catch lets go; one strike of a clock gong when you sink it. Words: *Lost in the works. To the second.* The Collection names it **XV · Clocktower** (id `curves` unchanged).
+
+**The mechanisms (new physics, in the same deterministic solve).**
+- **Escapement wheel.** A genuinely weighted body, not a gate behind a hidden threshold: moment of inertia, bearing friction (dry and viscous), and a detent torque that pulls it into a notch, one notch per spoke. The ball and the wheel exchange momentum at every contact (a two-body impulse about the pivot). The solver records the wheel's angle every frame and the renderer draws exactly that. A small click-spring pawl lifts as the wheel climbs out of a notch. Tuned so a knock is solid rather than springy; a first, bouncier version left chaotic pinholes in the solution window.
+- **Pendulum.** A heavy bob on a rod from a walnut-and-brass bracket behind the board. It is held at the end of its swing until a **catch** lets it go; then it swings on a fixed period and the ball bounces off it (the bob doesn't notice the ball). Simple harmonic motion: learnable, audible, the same every time.
+- **Catch.** A small latch the ball trips. On Full Circle it sits under the ball, so the pendulum is let go at the moment you shoot: nothing that matters moves before the shot, and the timing is entirely yours.
+
+**The boards.**
+- **No. 43 · The Horseshoe** (*Wound daily.*): mechanically unchanged: same geometry, physics and solution (a test pins it). Only the look and sound changed. It introduces the place.
+- **No. 44 · The Hairpin** (*Mind the escapement.*): the escapement wheel sits in the bend. The board is now a ridge: the right lane climbs to the wheel, the left lane runs down from it to the pocket (gravity, no new parts). Too soft and the ball stalls against a spoke, the wheel turns back and the ball rolls all the way home; firm enough and it ticks the wheel two notches over the top and runs down to the pocket. *Deviation from the proposal:* the ramps were added because, on the flat, a ball the wheel carried over stopped just beyond it, which read as unfair; and the ramp's line was tuned so dead center stays a real mark (52% of sinks on a straight ramp; 27% now, against 24% before).
+- **No. 45 · Full Circle** (*Keeps perfect time.*): the ring and its mouth are unchanged; the bob swings across the mouth on a 1.6-second beat once the catch under the ball lets it go. Angle picks the bank off the rails, as before; power decides when you arrive. Arrive as the bob reaches the end of its swing.
+
+**Windows** (the stored solution's contiguous window, walked at 0.02° and 0.2%; the original boards for comparison):
+
+| Board | Before | After | Difficulty |
+|---|---|---|---|
+| The Horseshoe | ±2.62°, ±20.4% | unchanged | 2 |
+| The Hairpin | −1.76/+1.84°, ±11% (63.5°, 0.886) | −2.86/+1.06°, −12.4/+5.2% (72°, 0.89) | 3, unchanged |
+| Full Circle | ±0.75°, ±19% (66.0°, 0.812) | ±0.90°, −10.0/+9.4% (66.1°, 0.82) | 4, unchanged |
+
+The Hairpin's window is one solid region (about 69.3–72.2° by 0.78–0.93 power; 97.7% of it sinks, the rest one thin lip-out band). Full Circle's timing band is about 0.75–0.88 power at the right angle: tighter in power than before, as a timing puzzle should be, and in line with the other difficulty-4 boards (The Gauntlet is ±0.50°, ±5%). Dead center: The Hairpin 27% of sinks (24% before), Full Circle 6% (5% before).
+
+**Postcards.** The Clocktower joins the Workbench rotation as an era continuation from Tue 15 Dec: nothing through Wed 16 Dec moves; its first postcard is **Thu 17 Dec** (*Running like clockwork. Wish you were here.*).
+
+**Progress.** Ids, numbers and names are unchanged, so solved status, best attempts, aced and dead-center marks carry over (marks earned on the old Hairpin and Full Circle are kept). An old shared link for 44 or 45 replays its shot on the new board. Every other board is bit-identical to before (every other board's solution and four other shots replayed on the old and new code).
+
 ## 12. Converting a collection: the playbook
 
 1. **Read the mechanic first.** Choose a place whose everyday objects already behave like it (kickers → pop bumpers). If nothing fits, the place is wrong.
@@ -236,6 +266,6 @@ The Playroom joins the **Workbench postcards** from Tue 8 Dec as an era continua
 
 ## 15. Next, after the Phase 3 review
 
-1. **Convert the remaining collections, by mechanic** (each takes its place's name in the Collection when it converts): Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); On the Tilt → a **ski slope**; Bent Brass → a **marble run**; Underground → a **subway** (tunnel mouths as station entrances). The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
+1. **Convert the remaining collections, by mechanic** (each takes its place's name in the Collection when it converts): Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); On the Tilt → a **ski slope**; Bent Brass → done, as the **Clocktower** (11c); Underground → next, with its own mechanical vocabulary. The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
 2. **More postcard places** as collections convert, so the week stays varied.
 3. **Ambient beds per place** (surf, wind, diner murmur, arcade hum), very low and off by default.

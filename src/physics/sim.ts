@@ -29,7 +29,7 @@ import {
 } from './constants'
 import { contact, type Collider, type World } from './world'
 import type { MachinePart } from '../levels/types'
-import { CHUTE_CARRY, GATE_CLEAR, gateLift, DOMINO_CLEAR, DOMINO_FALL, DOMINO_KNOCK, chuteTransit, doneAt, swingPose, thenList } from './machine'
+import { CHUTE_CARRY, GATE_CLEAR, gateLift, pendulumAt, WHEEL_DAMP, WHEEL_DETENT, WHEEL_DRAG, WHEEL_INERTIA, WHEEL_REST, DOMINO_CLEAR, DOMINO_FALL, DOMINO_KNOCK, chuteTransit, doneAt, swingPose, thenList } from './machine'
 
 export type Outcome = 'sunk' | 'rest' | 'fell'
 
@@ -47,6 +47,10 @@ export type ShotEvent =
   | { t: number; kind: 'machine'; id: string; part: MachinePart['kind'] }
   /** Dropped into a chute's mouth at t; rides its track and rolls out of the far end `transit` seconds later. */
   | { t: number; kind: 'chute'; id: string; transit: number; speed: number }
+  /** An escapement wheel clicked into its next notch, turning at `speed` rad/s. */
+  | { t: number; kind: 'tick'; id: string; speed: number }
+  /** The ball struck a weighted part (a wheel's spoke, a pendulum's bob) this hard. */
+  | { t: number; kind: 'knock'; id: string; part: 'wheel' | 'pendulum'; intensity: number; x: number; y: number }
 
 export interface ShotResult {
   outcome: Outcome
@@ -69,6 +73,8 @@ export interface ShotResult {
   entryOffset: number | null
   /** When each contraption part went off (part id → seconds); parts that never did are absent. */
   machine: Record<string, number>
+  /** Each escapement wheel's angle (radians), one sample per frame, as the solver turned it. */
+  spins: Record<string, Float32Array>
 }
 
 const DEG = Math.PI / 180
@@ -167,6 +173,59 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
   }
   const buttons = machine.filter((p): p is MachinePart & { kind: 'button' } => p.kind === 'button')
   const chutes = machine.filter((p): p is MachinePart & { kind: 'chute' } => p.kind === 'chute')
+  const catches = machine.filter((p): p is MachinePart & { kind: 'catch' } => p.kind === 'catch')
+  const pendulums = machine.filter((p): p is MachinePart & { kind: 'pendulum' } => p.kind === 'pendulum')
+  const bobs = new Map<number, MachinePart & { kind: 'pendulum' }>()
+  for (const p of pendulums) bobs.set(world.parts.get(p.id)!.id, p)
+
+  // Escapement wheels: weighted bodies, at rest in their first notch until the ball moves them.
+  interface Spin {
+    p: MachinePart & { kind: 'wheel' }
+    arms: Array<{ c: Collider & { kind: 'capsule' }; off: number }>
+    angle: number
+    omega: number
+    notch: number
+    track: number[]
+    /** How long it has been (nearly) still: a wheel held off its notch by the ball at rest has stopped too. */
+    still: number
+  }
+  const spins: Spin[] = []
+  const wheelOf = new Map<number, Spin>()
+  for (const p of machine) {
+    if (p.kind !== 'wheel') continue
+    const w = world.wheels.get(p.id)!
+    const sp: Spin = { p, arms: w.arms.map((c, k) => ({ c, off: (k * Math.PI * 2) / p.arms })), angle: p.at * DEG, omega: 0, notch: 0, still: 0, track: record ? [p.at * DEG] : [] }
+    spins.push(sp)
+    for (const a of sp.arms) wheelOf.set(a.c.id, sp)
+    wheelOf.set(w.hub.id, sp)
+  }
+  const placeArms = (sp: Spin) => {
+    for (const a of sp.arms) {
+      const ang = sp.angle + a.off
+      a.c.bx = sp.p.x + Math.cos(ang) * sp.p.length
+      a.c.by = sp.p.y + Math.sin(ang) * sp.p.length
+      a.c.cx = (a.c.ax + a.c.bx) / 2
+      a.c.cy = (a.c.ay + a.c.by) / 2
+    }
+  }
+  for (const sp of spins) placeArms(sp)
+  /** A frame of the playback: the ball, and every wheel's angle with it. */
+  const frame = () => {
+    frames.push(x, y)
+    for (const sp of spins) sp.track.push(sp.angle)
+  }
+
+  /** A wheel still turning, or not yet settled in a notch. */
+  const wheelsBusy = () => spins.some((sp) => sp.still < 0.3)
+  /** The ball at rest where a swinging bob can still reach it. */
+  const nearBob = () =>
+    pendulums.some((p) => {
+      if (fired[p.id] === undefined) return false
+      const ux = Math.cos(p.dir * DEG)
+      const uy = Math.sin(p.dir * DEG)
+      const along = Math.max(-p.amp, Math.min(p.amp, (x - p.x) * ux + (y - p.y) * uy))
+      return Math.hypot(x - p.x - ux * along, y - p.y - uy * along) < p.r + BALL_R + 0.1
+    })
 
   for (; step < maxSteps; step++) {
     const t = (step + 1) * DT
@@ -178,12 +237,39 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
         const c = world.parts.get(p.id)
         if (c) pose(p, c, t, fired[p.id])
       }
+      for (const p of pendulums) {
+        const c = world.parts.get(p.id)!
+        const b = pendulumAt(p, t, fired[p.id])
+        c.cx = b.x
+        c.cy = b.y
+      }
+      // Each wheel: the detent pulls it into the nearest notch, the bearing drags on it.
+      for (const sp of spins) {
+        const n = sp.p.arms
+        const rel = sp.angle - sp.p.at * DEG
+        let torque = -WHEEL_DETENT * Math.sin(n * rel)
+        torque -= WHEEL_DAMP * sp.omega * WHEEL_INERTIA
+        let a = torque / WHEEL_INERTIA
+        const drag = WHEEL_DRAG / WHEEL_INERTIA
+        const w1 = sp.omega + a * DT
+        // Dry friction only ever slows the wheel; it never sets it going the other way.
+        sp.omega = Math.abs(w1) <= drag * DT ? 0 : w1 - Math.sign(w1) * drag * DT
+        sp.angle += sp.omega * DT
+        sp.still = Math.abs(sp.omega) < WHEEL_REST ? sp.still + DT : 0
+        placeArms(sp)
+        const notch = Math.round((sp.angle - sp.p.at * DEG) / ((Math.PI * 2) / n))
+        if (notch !== sp.notch) {
+          sp.notch = notch
+          events.push({ t, kind: 'tick', id: sp.p.id, speed: Math.abs(sp.omega) })
+          fire(sp.p.id, t)
+        }
+      }
     }
 
     // Underground in a tunnel: the ball waits at the mouth (out of sight), then comes up at the far end.
     if (underground > 0) {
       underground--
-      if (record && (step + 1) % FRAME_EVERY === 0) frames.push(x, y)
+      if (record && (step + 1) % FRAME_EVERY === 0) frame()
       if (underground === 0) {
         x = emerge.x
         y = emerge.y
@@ -238,7 +324,7 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
       vy += (ty / td) * TUNNEL_PULL * DT
     }
     if (dropped) {
-      if (record && (step + 1) % FRAME_EVERY === 0) frames.push(x, y)
+      if (record && (step + 1) % FRAME_EVERY === 0) frame()
       continue
     }
 
@@ -315,9 +401,40 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
       const col = colliders[best]
       x += bnx * bd
       y += bny * bd
+      // An escapement wheel is a weighted body: the knock is shared between the ball and the wheel.
+      const sp = wheelOf.get(col.id)
+      if (sp) {
+        const rx = x - bnx * BALL_R - sp.p.x
+        const ry = y - bny * BALL_R - sp.p.y
+        const rvx = vx + sp.omega * ry
+        const rvy = vy - sp.omega * rx
+        const vn = rvx * bnx + rvy * bny
+        if (vn < 0) {
+          const rn = rx * bny - ry * bnx
+          const j = (-(1 + MATERIALS.brass.restitution * 0.1) * vn) / (1 + (rn * rn) / WHEEL_INERTIA)
+          vx += j * bnx
+          vy += j * bny
+          sp.omega -= (j * rn) / WHEEL_INERTIA
+          if (-vn > IMPACT_THRESHOLD) {
+            const prev = lastHit.get(col.id)
+            if (prev === undefined || t - prev > 0.06) {
+              contacts++
+              events.push({ t, kind: 'knock', id: sp.p.id, part: 'wheel', intensity: -vn, x, y })
+            }
+            lastHit.set(col.id, t)
+          }
+        }
+        continue
+      }
       // A swinging part moves: the response works on the ball's speed relative to the surface it touches.
       let ux = 0
       let uy = 0
+      const bob = bobs.get(col.id)
+      if (bob) {
+        const b = pendulumAt(bob, t, fired[bob.id])
+        ux = b.vx
+        uy = b.vy
+      }
       const mover = moving.get(col.id)
       if (mover) {
         const { omega } = swingPose(mover.p, t, fired[mover.p.id])
@@ -344,7 +461,10 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
         if (impact > IMPACT_THRESHOLD) {
           const prev = lastHit.get(col.id)
           if (col.part && (byId.get(col.part)?.kind === 'bell' || (byId.get(col.part)?.kind === 'domino' && impact > DOMINO_KNOCK))) fire(col.part, t)
-          if (prev === undefined || t - prev > 0.06) {
+          if (bob && (prev === undefined || t - prev > 0.06)) {
+            contacts++
+            events.push({ t, kind: 'knock', id: bob.id, part: 'pendulum', intensity: impact, x, y })
+          } else if (prev === undefined || t - prev > 0.06) {
             contacts++
             const part: HitPart = col.kind === 'circle' ? (col.mat === 'rubber' ? 'kicker' : 'post') : col.kind === 'capsule' || col.kind === 'arc' ? 'bar' : col.mat === 'wood' ? 'rail' : 'block'
             events.push({ t, kind: 'hit', mat: col.mat, part, intensity: impact, x, y })
@@ -356,6 +476,11 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
       vy += uy
     }
 
+    // Catches: a ball rolling past trips the lever.
+    for (let i = 0; i < catches.length; i++) {
+      const b = catches[i]
+      if (fired[b.id] === undefined && (x - b.x) * (x - b.x) + (y - b.y) * (y - b.y) < b.r * b.r) fire(b.id, t)
+    }
     // Buttons: a ball rolling over one presses it.
     for (let i = 0; i < buttons.length; i++) {
       const b = buttons[i]
@@ -364,7 +489,7 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
 
     const d = Math.hypot(px - x, py - y)
     if (d < closest) closest = d
-    if (record && (step + 1) % FRAME_EVERY === 0) frames.push(x, y)
+    if (record && (step + 1) % FRAME_EVERY === 0) frame()
 
     // Capture: well inside the rim and slow enough to drop.
     const sp = Math.sqrt(vx * vx + vy * vy)
@@ -386,13 +511,13 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
       vx = 0
       vy = 0
       // The ball has stopped, but the machine has not: it may yet be set rolling again.
-      if (queue.length || t < busyUntil) continue
+      if (queue.length || t < busyUntil || wheelsBusy() || nearBob()) continue
       break
     }
   }
 
   const endTime = Math.min(step + 1, maxSteps) * DT
-  if (record && (frames[frames.length - 2] !== x || frames[frames.length - 1] !== y)) frames.push(x, y)
+  if (record && (frames[frames.length - 2] !== x || frames[frames.length - 1] !== y)) frame()
   return {
     outcome,
     frames: new Float32Array(frames),
@@ -405,5 +530,6 @@ export function simulate(world: World, start: { x: number; y: number }, shot: Sh
     contacts,
     entryOffset: outcome === 'sunk' ? entryOffset : null,
     machine: fired,
+    spins: Object.fromEntries(spins.map((sp) => [sp.p.id, new Float32Array(sp.track)])),
   }
 }

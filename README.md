@@ -18,11 +18,12 @@ The art direction (palette, type, moments and the shot list used for visual revi
 
 Boards are becoming **places**: miniature tabletop playgrounds, each a cutaway diorama with its own palette, props, sounds and words. The page becomes the place while you play it, and the shop cat comes along. The night shop (title, lamp, cat, lettering) stays the game's permanent identity. Direction, decisions and rules: [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md).
 
+- **The Clocktower** (formerly Bent Brass, XV, Nos. 43–45): the inside of an antique clock. Cream enamel, polished brass, dark walnut, oxblood and jewelled pivots. The Horseshoe plays exactly as before; The Hairpin climbs to a weighted escapement wheel that has to be turned over the top; Full Circle's pendulum is let go by a catch under the ball as you shoot, and you time your arrival at the ring's mouth to its beat.
 - **The Playroom** (XIX, Nos. 55–57): the first contraptions. Bigger boards built from toys, where your one shot sets a machine going: buttons, dominoes, bells, a bat, level-crossing barriers and a marble run. Knock-On, Marble Run, Cause & Effect.
 - **Day Trips** (Nos. 52–54, from the title): The Boardwalk (seaside), Nowhere in Particular (desert), Blue Plate Special (diner).
 - **The Arcade** (formerly Live Rubber, Nos. 40–42): three tabletop pinball cabinets whose kickers are pop bumpers that swell and flash. Geometry, physics and numbers are unchanged.
 - **The Village** (the Winter Village, formerly Under Glass, Nos. 37–39): ice that's dark and fast, snow drifts that slow you, stone walls, street lamps and a curling target for a pocket, each board at a different hour. Geometry, physics and numbers are unchanged.
-- **The Workbench is a postcard:** each day's board is sent from a place (now including the Village and, from Thu 10 Dec, the Playroom), and the day's first sink earns its stamp. The Collection shows the week's stamps. Adding a place never changes an earlier day's postcard.
+- **The Workbench is a postcard:** each day's board is sent from a place (now including the Village, the Playroom from Thu 10 Dec and the Clocktower from Thu 17 Dec), and the day's first sink earns its stamp. The Collection shows the week's stamps. Adding a place never changes an earlier day's postcard.
 - **Cosmetic balls** (Steel, Marble, Gumball, Moon) in the Collection; all roll the same.
 
 Every other collection is still in the shop, unchanged.
@@ -41,7 +42,8 @@ Keyboard: Enter on the title switches the lamp on; arrows aim (Shift for fine st
 - **Felt and slopes**: baize inlays take the pace off a ball; sloped marquetry panels bend a slow one downhill.
 - **Glass** (the Village): polished panels where the ball barely slows, so touch matters more than force.
 - **Kickers** (the Arcade): brass posts in live-rubber rings. Whatever touches one leaves at kick speed, however gently it arrived.
-- **Curved rails** (Bent Brass): arcs of brass to find a way into, or ride round; a ball gliding along a curve keeps its pace.
+- **Curved rails** (the Clocktower): arcs of brass to find a way into, or ride round; a ball gliding along a curve keeps its pace, and in the Clocktower the rail rings softly as it does.
+- **Clockwork** (the Clocktower): an **escapement wheel** is a real weighted body on a jewelled pivot. The ball's knock turns it, it carries on turning, its bearing slows it and a detent pulls it into the next notch (you hear each tick). A soft ball stalls against a spoke; a firm one turns it over. A **pendulum** swings its bob across your path on a steady beat once its **catch** lets it go; you hear the beat, and the bob is heavy: hit it and you bounce. The wheel's angle through the shot is recorded by the solver and drawn exactly.
 - **Tunnels** (Underground): roll over an enamel mouth and the ball drops in, runs under the board, and comes out of the matching brass hood, heading the way the hood faces.
 - **The Grand Tour**: the last three pieces use everything in the shop.
 - **Contraptions** (the Playroom): one shot, then the machine. Roll over a **button** and it presses; knock a **domino** hard enough and the row goes; a **bell** rings when it's struck; a **bat** swings and hits whatever is in its way; a **barrier** lifts; a **chute** lifts the ball up its tower and rolls it down the track, faster if it came in faster. Each part passes the action on to the next. The whole machine runs inside the same deterministic solve as the ball, at release, so every board is still verified by the solver, and what you see move is exactly what the physics moved (`src/physics/machine.ts`).
