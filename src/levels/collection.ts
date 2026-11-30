@@ -22,10 +22,10 @@ export const COLLECTIONS: CollectionDef[] = [
   { id: 'felt', numeral: 'X', title: 'Baize' },
   { id: 'tilt', numeral: 'XI', title: 'On the Tilt' },
   { id: 'master', numeral: 'XII', title: 'Masterworks' },
-  // Under Glass is the Village (the Winter Village): ice, snow and lamp posts.
-  { id: 'glass', numeral: 'XIII', title: 'Under Glass' },
-  // Live Rubber is the first shop collection converted into a place: the Arcade.
-  { id: 'rubber', numeral: 'XIV', title: 'Live Rubber' },
+  // A collection converted into a place is named after it (the id stays, for saves): Under Glass is now the Village.
+  { id: 'glass', numeral: 'XIII', title: 'Village' },
+  // Formerly Live Rubber, the first shop collection converted into a place.
+  { id: 'rubber', numeral: 'XIV', title: 'Arcade' },
   { id: 'curves', numeral: 'XV', title: 'Bent Brass' },
   { id: 'tunnels', numeral: 'XVI', title: 'Underground' },
   { id: 'grand', numeral: 'XVII', title: 'The Grand Tour' },
@@ -614,7 +614,7 @@ export const LEVELS: LevelDef[] = [
     solution: { angle: 241.08, power: 0.843 },
   },
 
-  // XIII. Under Glass: polished glass, where the ball barely slows. Touch, not force.
+  // XIII. Village (formerly Under Glass): ice, where the ball barely slows. Touch, not force.
   {
     id: 'the-rink',
     number: 37,
@@ -671,7 +671,7 @@ export const LEVELS: LevelDef[] = [
     solution: { angle: 160.8, power: 0.476 },
   },
 
-  // XIV. Live Rubber: kickers send the ball away at their own speed, however gently it arrives.
+  // XIV. Arcade (formerly Live Rubber): kickers send the ball away at their own speed, however gently it arrives.
   {
     id: 'mind-the-gap',
     number: 40,

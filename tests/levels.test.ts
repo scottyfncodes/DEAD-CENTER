@@ -4,6 +4,7 @@ import { runShot, structuralProblems, tolerance } from '../src/levels/validate'
 import { DEAD_CENTER_OFFSET } from '../src/physics/constants'
 import deadCenter from './fixtures/dead-center.json'
 import { THEMES, themeFor } from '../src/themes'
+import { readFileSync } from 'node:fs'
 
 describe('the Collection', () => {
   it('has fifty-four pieces in eighteen collections of three, numbered in order', () => {
@@ -34,11 +35,35 @@ describe('the Collection', () => {
       expect(themeFor(l)).toBe(THEMES[l.theme!])
       expect(l.tagline).toBeTruthy()
     }
-    // Live Rubber is the first shop collection converted into a place; the rest are still in the shop.
+    // The Arcade, the Village and the Day Trips are places; the rest are still in the shop.
     for (const l of LEVELS.filter((x) => !['trips', 'rubber', 'glass'].includes(x.collection))) expect(themeFor(l)).toBeNull()
   })
 
-  it('Under Glass is the Village, with its numbers, boards and shots exactly as they were', () => {
+  it('a collection turned into one place is named after it, and keeps its id (saves and stamps use the ids)', () => {
+    for (const c of COLLECTIONS) {
+      const places = new Set(LEVELS.filter((l) => l.collection === c.id).map((l) => l.theme))
+      if (places.size !== 1 || places.has(undefined)) continue
+      expect(c.title, c.id).toBe(THEMES[[...places][0]!].place)
+    }
+    expect(COLLECTIONS.find((c) => c.id === 'rubber')?.title).toBe('Arcade')
+    expect(COLLECTIONS.find((c) => c.id === 'glass')?.title).toBe('Village')
+    // Numerals and order are unchanged.
+    expect(COLLECTIONS.map((c) => c.numeral).slice(12, 14)).toEqual(['XIII', 'XIV'])
+  })
+
+  it('the page and the install description give the real number of pieces', () => {
+    const words: Record<number, string> = { 54: 'Fifty-four' }
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+    const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'))
+    const word = words[LEVELS.length]
+    expect(word, 'add the number word for ' + LEVELS.length).toBeTruthy()
+    for (const text of [...html.matchAll(/content="([^"]*impossible little shots[^"]*)"/g)].map((m) => m[1]).concat(manifest.description)) {
+      expect(text.startsWith(`${word} impossible little shots`), text).toBe(true)
+    }
+    expect(html).toContain(`${LEVELS.length} pieces`)
+  })
+
+  it('the Village (formerly Under Glass) keeps its numbers, boards and shots exactly as they were', () => {
     const glass = LEVELS.filter((l) => l.collection === 'glass')
     expect(glass.map((l) => [l.number, l.id, l.theme])).toEqual([
       [37, 'the-rink', 'village'],
@@ -59,7 +84,7 @@ describe('the Collection', () => {
     ])
   })
 
-  it('Live Rubber is the Arcade, with its numbers, boards and shots exactly as they were', () => {
+  it('the Arcade (formerly Live Rubber) keeps its numbers, boards and shots exactly as they were', () => {
     const rubber = LEVELS.filter((l) => l.collection === 'rubber')
     expect(rubber.map((l) => [l.number, l.id])).toEqual([
       [40, 'mind-the-gap'],

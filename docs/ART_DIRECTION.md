@@ -20,7 +20,8 @@ The direction is **approved** (Phase 1). These decisions are settled:
 |---|---|---|
 | 1 | Day Trips (Nos. 52–54): Seaside, Desert, Diner | Approved |
 | 2 | Live Rubber → **the Arcade** (Nos. 40–42); the Workbench postcard | Approved |
-| 3 | Under Glass → **the Village** (the Winter Village, Nos. 37–39); the Village joins the postcards | This release |
+| 3 | Under Glass → **the Village** (the Winter Village, Nos. 37–39); the Village joins the postcards | Approved |
+| — | Naming cleanup: converted collections take their place's name | This release |
 
 Collections convert one at a time, each reviewed before the next.
 
@@ -201,10 +202,10 @@ Shared details: a snowman on a far corner (looking the other way), a lost red mi
 
 ## 14. Open items
 
-- **Collection names vs place names (flagged; a separate pass after Phase 3).** Converted boards show their place in play ("Arcade", "Village"), while the Collection still groups them under the shop's collection names ("Live Rubber", "Under Glass"). The recommendation: name a converted collection after its place (*XIV · The Arcade*, *XIII · The Village*), with the mechanic as a small subtitle (*live rubber*, *ice and snow*). Unconverted collections keep their names. Deliberately not touched in Phase 3.
+- **Collection names vs place names: resolved.** A collection turned into one place is named exactly as that place is everywhere else: **XIII · Village** (formerly Under Glass) and **XIV · Arcade** (formerly Live Rubber), matching the label, stamp and postcard. Internal ids (`glass`, `rubber`), numerals, board numbers, saves, stamps and postcard history are unchanged; a test keeps place and collection names aligned for every future conversion. The mechanic subtitle suggested earlier was left out, to keep the Collection's design as it is. **Day Trips** keeps its name: it is three different places, not one. Unconverted collections keep their shop names. The share, search and install descriptions now say fifty-four pieces (they still said fifty-one), with a test against the real count.
 
 ## 15. Next, after the Phase 3 review
 
-1. **Convert the remaining collections, by mechanic:** Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); On the Tilt → a **ski slope**; Bent Brass → a **marble run**; Underground → a **subway** (tunnel mouths as station entrances). The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
+1. **Convert the remaining collections, by mechanic** (each takes its place's name in the Collection when it converts): Baize → a **miniature garden** (lawn and flowerbeds that slow you, flowerpot posts); On the Tilt → a **ski slope**; Bent Brass → a **marble run**; Underground → a **subway** (tunnel mouths as station entrances). The timber collections without a single mechanic stay in the shop as the Workshop, one deliberate place among many.
 2. **More postcard places** as collections convert, so the week stays varied.
 3. **Ambient beds per place** (surf, wind, diner murmur, arcade hum), very low and off by default.

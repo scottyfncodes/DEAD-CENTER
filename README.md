@@ -2,7 +2,7 @@
 
 **A collection of impossible little shots.** One ball. One shot. One target.
 
-A browser precision puzzle from [HaveAnApp](https://haveanapp.com), set in a model shop after closing time. Fifty-one hand-built dioramas, in seventeen collections of three, each in its own timber with ivory ceramic and brass, sit on painted plinths under one warm desk lamp. Pull back, let go, and watch: once the steel ball leaves, you can't touch it. It drops into the pocket or it doesn't.
+A browser precision puzzle from [HaveAnApp](https://haveanapp.com), set in a model shop after closing time. Fifty-four hand-built dioramas, in eighteen collections of three, sit on the bench under one warm desk lamp: most in their own timber with ivory ceramic and brass, and some already turned into places (see below). Pull back, let go, and watch: once the steel ball leaves, you can't touch it. It drops into the pocket or it doesn't.
 
 ## After hours
 
@@ -19,8 +19,8 @@ The art direction (palette, type, moments and the shot list used for visual revi
 Boards are becoming **places**: miniature tabletop playgrounds, each a cutaway diorama with its own palette, props, sounds and words. The page becomes the place while you play it, and the shop cat comes along. The night shop (title, lamp, cat, lettering) stays the game's permanent identity. Direction, decisions and rules: [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md).
 
 - **Day Trips** (Nos. 52–54, from the title): The Boardwalk (seaside), Nowhere in Particular (desert), Blue Plate Special (diner).
-- **Live Rubber is the Arcade** (Nos. 40–42): three tabletop pinball cabinets whose kickers are pop bumpers that swell and flash. Geometry, physics and numbers are unchanged.
-- **Under Glass is the Village** (the Winter Village, Nos. 37–39): ice that's dark and fast, snow drifts that slow you, stone walls, street lamps and a curling target for a pocket, each board at a different hour. Geometry, physics and numbers are unchanged.
+- **The Arcade** (formerly Live Rubber, Nos. 40–42): three tabletop pinball cabinets whose kickers are pop bumpers that swell and flash. Geometry, physics and numbers are unchanged.
+- **The Village** (the Winter Village, formerly Under Glass, Nos. 37–39): ice that's dark and fast, snow drifts that slow you, stone walls, street lamps and a curling target for a pocket, each board at a different hour. Geometry, physics and numbers are unchanged.
 - **The Workbench is a postcard:** each day's board is sent from a place (now including the Village), and the day's first sink earns its stamp. The Collection shows the week's stamps. Adding a place never changes an earlier day's postcard.
 - **Cosmetic balls** (Steel, Marble, Gumball, Moon) in the Collection; all roll the same.
 
@@ -38,8 +38,8 @@ Keyboard: Enter on the title switches the lamp on; arrows aim (Shift for fine st
 - **Mastery**: each piece has two marks beyond solving it: *aced* (sunk on a first attempt) and *dead center* (dropped through the middle of the pocket, within a quarter of its radius). Every piece has a verified dead-center shot (`tests/fixtures/dead-center.json`).
 - **Shared shots**: after a sink, Share sends a link with the board and the exact shot (`?piece=the-elbow&shot=46,0.7`). Whoever opens it can watch the shot played back (nothing is recorded) or play it themselves.
 - **Felt and slopes**: baize inlays take the pace off a ball; sloped marquetry panels bend a slow one downhill.
-- **Glass** (Under Glass): polished panels where the ball barely slows, so touch matters more than force.
-- **Kickers** (Live Rubber): brass posts in live-rubber rings. Whatever touches one leaves at kick speed, however gently it arrived.
+- **Glass** (the Village): polished panels where the ball barely slows, so touch matters more than force.
+- **Kickers** (the Arcade): brass posts in live-rubber rings. Whatever touches one leaves at kick speed, however gently it arrived.
 - **Curved rails** (Bent Brass): arcs of brass to find a way into, or ride round; a ball gliding along a curve keeps its pace.
 - **Tunnels** (Underground): roll over an enamel mouth and the ball drops in, runs under the board, and comes out of the matching brass hood, heading the way the hood faces.
 - **The Grand Tour**: the last three pieces use everything in the shop.
